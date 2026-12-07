@@ -2,6 +2,9 @@ extends Node3D
 ## Shows a DamModel and turns mouse input into pulls. Animations never change rules.
 
 signal piece_removed(id: int)
+signal piece_grabbed(id: int)
+## A heavy piece gave way by one step.
+signal piece_jerked(id: int)
 
 const DamModel := preload("res://logic/dam_model.gd")
 const Generator := preload("res://logic/dam_generator.gd")
@@ -75,6 +78,7 @@ func grab(id: int) -> bool:
 	nodes[id].position = _spot(id)
 	held = id
 	player.look_locked = true
+	piece_grabbed.emit(id)
 	return true
 
 
@@ -82,8 +86,11 @@ func drag(pixels_toward_player: float) -> void:
 	if held == -1:
 		return
 	var pull: Pull = _pulls[held]
+	var shown := pull.shown_progress()
 	pull.drag(pixels_toward_player)
 	nodes[held].position = _spot(held)
+	if pull.required > 1.0 and pull.shown_progress() > shown and not pull.done():
+		piece_jerked.emit(held)
 	if pull.done():
 		_remove(held)
 

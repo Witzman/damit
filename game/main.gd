@@ -9,6 +9,7 @@ const WaterView := preload("res://game/water_view.gd")
 const Hud := preload("res://game/hud.gd")
 const Profile := preload("res://logic/profile.gd")
 const Notes := preload("res://game/notes.gd")
+const Sounds := preload("res://game/sounds.gd")
 
 var player: Player
 var dam_view: DamView
@@ -18,6 +19,7 @@ var scenery: Scenery
 var hud: Hud
 var profile: Profile
 var notes: Notes
+var sounds: Sounds
 var _seed := 0
 var _pull_strength := 1.0
 
@@ -58,6 +60,8 @@ func _ready() -> void:
 	add_child(player)
 	water_view = WaterView.new()
 	add_child(water_view)
+	sounds = Sounds.new()
+	add_child(sounds)
 	hud = Hud.new()
 	add_child(hud)
 	Profile.take_over(Profile.old_path, Profile.default_path)
@@ -72,6 +76,7 @@ func _ready() -> void:
 		func(on: bool) -> void: hud.fps.visible = on)
 	_bind_switch(hud.shadows, "shadows", true,
 		func(on: bool) -> void: sun.shadow_enabled = on)
+	_bind_slider(hud.volume, "volume", _set_volume)
 	notes = Notes.new()
 	notes.state = _note_state
 	add_child(notes)
@@ -90,6 +95,8 @@ func new_round(dam_seed: int) -> void:
 	add_child(dam_view)
 	dam_view.build(Generator.generate(dam_seed))
 	dam_view.piece_removed.connect(_on_piece_removed)
+	dam_view.piece_grabbed.connect(func(_id: int) -> void: sounds.play("grab"))
+	dam_view.piece_jerked.connect(func(_id: int) -> void: sounds.play("jerk"))
 	water = WaterModel.new()
 	advance_round(0.0)
 
@@ -98,6 +105,7 @@ func advance_round(delta: float) -> void:
 	water.advance(delta)
 	water_view.show_water(water, dam_view.model.opening())
 	scenery.show_water(water_view.surface_height())
+	sounds.set_flow(water_view.strength)
 	hud.points.text = "Water points: %d" % water.points()
 	hud.finished.visible = water.level <= 0.0
 
@@ -141,16 +149,23 @@ func _set_pull_strength(value: float) -> void:
 		dam_view.pull_scale = value
 
 
+func _set_volume(value: float) -> void:
+	AudioServer.set_bus_mute(0, value <= 0.0)
+	AudioServer.set_bus_volume_linear(0, value)
+
+
 func _set_fullscreen(on: bool) -> void:
 	DisplayServer.window_set_mode(
 		DisplayServer.WINDOW_MODE_FULLSCREEN if on else DisplayServer.WINDOW_MODE_WINDOWED)
 
 
-func _on_piece_removed(_id: int) -> void:
+func _on_piece_removed(id: int) -> void:
 	var model := dam_view.model
+	sounds.play(model.pieces[id].kind)
 	water.set_dam(model.opening(), model.breakthrough())
 	if model.breakthrough():
 		dam_view.flush()
+		sounds.play("breakthrough")
 
 
 func _process(delta: float) -> void:

@@ -1,0 +1,7 @@
+All CC0 1.0 Universal, from OpenGameArt:
+grab, jerk, branch: "100 CC0 metal and wood SFX"
+  https://opengameart.org/content/100-cc0-metal-and-wood-sfx
+mud, leaves, breakthrough, current, creek: "40 CC0 water / splash / slime SFX"
+  https://opengameart.org/content/40-cc0-water-splash-slime-sfx
+birds: "Ambient Bird Sounds" by isaiah658
+  https://opengameart.org/content/ambient-bird-sounds
