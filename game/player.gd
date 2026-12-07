@@ -8,6 +8,7 @@ const SPEED := 2.0
 const LOOK_SPEED := 0.0025
 
 var look_locked := false
+var invert_y := false
 var camera: Camera3D
 
 
@@ -36,5 +37,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif event is InputEventMouseMotion and not look_locked \
 			and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		rotation.y -= event.relative.x * LOOK_SPEED
-		camera.rotation.x = clampf(camera.rotation.x - event.relative.y * LOOK_SPEED, -1.3, 0.6)
+		look(event.relative)
+
+
+func look(relative: Vector2) -> void:
+	rotation.y -= relative.x * LOOK_SPEED
+	var up_down := -relative.y if invert_y else relative.y
+	camera.rotation.x = clampf(camera.rotation.x - up_down * LOOK_SPEED, -1.3, 0.6)

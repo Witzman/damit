@@ -38,6 +38,7 @@ func _ready() -> void:
 	add_child(water_view)
 	hud = Hud.new()
 	add_child(hud)
+	hud.invert.toggled.connect(func(on: bool) -> void: player.invert_y = on)
 	new_round(randi())
 
 
@@ -72,6 +73,7 @@ func _on_piece_removed(_id: int) -> void:
 
 func _process(delta: float) -> void:
 	advance_round(delta)
+	hud.invert.visible = Input.mouse_mode != Input.MOUSE_MODE_CAPTURED
 	hud.hint.text = dam_view.hint(dam_view.aimed) if dam_view.nodes.has(dam_view.aimed) else ""
 
 
