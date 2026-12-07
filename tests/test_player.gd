@@ -22,3 +22,17 @@ func test_walking_for_long_stays_on_the_ledge() -> void:
 	Input.action_release("move_forward")
 	check(Player.AREA.grow(0.001).has_point(player.position), "left the area: %s" % player.position)
 	player.free()
+
+
+func test_look_up_and_down_can_be_inverted() -> void:
+	var player := Player.new()
+	var start: float = player.camera.rotation.x
+	player.look(Vector2(0, -100))
+	check(player.camera.rotation.x > start, "mouse forward must look up by default")
+	player.camera.rotation.x = start
+	player.invert_y = true
+	player.look(Vector2(0, -100))
+	check(player.camera.rotation.x < start, "inverted: mouse forward must look down")
+	player.look(Vector2(100, 0))
+	check(player.rotation.y < 0.0, "left/right must not be inverted")
+	player.free()
