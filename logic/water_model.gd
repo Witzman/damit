@@ -5,12 +5,14 @@ static var tuning := preload("res://tuning.tres")
 
 var level := 1.0
 var target := 1.0
-var _rate: float = tuning.drain_speed
+var _rate := 0.0
 
 
 func set_dam(opening: float, broke: bool) -> void:
 	target = 0.0 if broke else 1.0 - 0.6 * clampf(opening, 0.0, 1.0)
-	_rate = tuning.breakthrough_speed if broke else tuning.drain_speed
+	# the wider the opening, the faster: a trickle at first
+	_rate = tuning.breakthrough_speed if broke \
+			else tuning.drain_speed * lerpf(0.2, 1.0, clampf(opening, 0.0, 1.0))
 
 
 func advance(delta: float) -> void:

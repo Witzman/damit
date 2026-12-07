@@ -4,6 +4,8 @@ extends Node3D
 
 const Models := preload("res://game/models.gd")
 const ROAD_TOP := 1.0
+## x and z of the depth stake.
+const STAKE := Vector2(1.55, 2.55)
 const EMBANKMENT := AABB(Vector3(-40, -0.95, -2.0), Vector3(80, 1.9, 4.0))
 const LEDGE := AABB(Vector3(-2.5, -1.1, 3.9), Vector3(5.0, 1.7, 2.6))
 
@@ -37,6 +39,12 @@ func _ready() -> void:
 		_mesh(hole, Vector3(0, 0.1, side * 2.02), dark).rotation.x = PI / 2
 	# gravel ledge the player stands on
 	_box(LEDGE.size, LEDGE.get_center(), gravel)
+
+	# depth stake beside the inlet: 5 cm stripes make the falling water readable
+	var red := _material(Color(0.75, 0.16, 0.1))
+	var white := _material(Color(0.92, 0.92, 0.88))
+	for i in 20:
+		_box(Vector3(0.08, 0.05, 0.08), Vector3(STAKE.x, 0.525 + i * 0.05, STAKE.y), red if i % 2 == 0 else white)
 
 	var random := RandomNumberGenerator.new()
 	random.seed = 7

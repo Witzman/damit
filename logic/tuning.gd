@@ -3,7 +3,8 @@ extends Resource
 ## change them in the Inspector; hover a name there to read what it does.
 
 @export_group("Water")
-## How fast the water falls while the dam is only partly open (1.0 = all of it in a second).
+## How fast the water falls with the dam fully open but not broken (1.0 = all of it in a
+## second). A small opening drains at a fifth of this.
 @export_range(0.01, 1.0, 0.01) var drain_speed := 0.08
 ## The same after the breakthrough.
 @export_range(0.01, 2.0, 0.01) var breakthrough_speed := 0.35
