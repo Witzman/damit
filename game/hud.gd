@@ -3,7 +3,8 @@ extends CanvasLayer
 var points: Label
 var hint: Label
 var finished: Label
-## Shown while the mouse is free (start and Esc).
+## Settings menu, shown while the mouse is free (start and Esc).
+var settings: PanelContainer
 var invert: CheckButton
 
 
@@ -14,13 +15,21 @@ func _init() -> void:
 	hint.offset_bottom -= 60
 	finished = _label(Control.PRESET_CENTER_TOP, 48)
 	finished.text = "Road cleared!\nRestart (R)"
+	settings = PanelContainer.new()
+	settings.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 24)
+	settings.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	add_child(settings)
+	var rows := VBoxContainer.new()
+	settings.add_child(rows)
+	var title := Label.new()
+	title.text = "Settings"
+	title.add_theme_font_size_override("font_size", 34)
+	rows.add_child(title)
 	invert = CheckButton.new()
 	invert.text = "Invert mouse Y"
 	invert.focus_mode = Control.FOCUS_NONE
 	invert.add_theme_font_size_override("font_size", 30)
-	invert.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 24)
-	invert.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	add_child(invert)
+	rows.add_child(invert)
 	var crosshair := _label(Control.PRESET_CENTER, 30)
 	crosshair.text = "+"
 	var help := _label(Control.PRESET_BOTTOM_LEFT, 22)
