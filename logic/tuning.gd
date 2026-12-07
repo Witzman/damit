@@ -27,3 +27,7 @@ extends Resource
 @export_group("Player")
 ## Walking speed in metres per second.
 @export_range(0.5, 6.0, 0.1) var walk_speed := 2.0
+
+@export_group("Playtest")
+## F8 opens a note box. Switch off before a release.
+@export var playtest_notes := true

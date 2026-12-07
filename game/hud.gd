@@ -46,7 +46,7 @@ func _init() -> void:
 	var crosshair := _label(Control.PRESET_CENTER, 30)
 	crosshair.text = "+"
 	var help := _label(Control.PRESET_BOTTOM_LEFT, 22)
-	help.text = "Click: grab mouse   WASD: move   Hold left button and pull the mouse back   Esc: free mouse   R: restart"
+	help.text = "Click: grab mouse   WASD: move   Hold left button and pull the mouse back   Esc: free mouse   R: restart   F8: note"
 
 
 func _switch(rows: VBoxContainer, text: String) -> CheckButton:
