@@ -1,0 +1,99 @@
+extends "res://tests/case.gd"
+
+const Generator := preload("res://logic/dam_generator.gd")
+const DamView := preload("res://game/dam_view.gd")
+const Player := preload("res://game/player.gd")
+
+
+func _view(dam_seed := 3) -> DamView:
+	var player := Player.new()
+	tree.root.add_child(player)
+	var view := DamView.new()
+	view.player = player
+	tree.root.add_child(view)
+	view.build(Generator.generate(dam_seed))
+	return view
+
+
+func _free(view: DamView) -> void:
+	view.player.free()
+	view.free()
+
+
+func _first(view: DamView, state: StringName) -> int:
+	for id: int in view.model.pieces:
+		if view.model.state(id) == state:
+			return id
+	return -1
+
+
+func test_one_node_per_piece() -> void:
+	var view := _view()
+	check(view.nodes.size() == view.model.pieces.size() and view.get_child_count() == view.nodes.size(), "count")
+	_free(view)
+
+
+func test_cancel_and_focus_loss_unlock_the_camera() -> void:
+	var view := _view()
+	var id := _first(view, &"free")
+	check(view.grab(id) and view.player.look_locked, "grab did not lock")
+	view.cancel_pull()
+	check(not view.player.look_locked, "cancel left it locked")
+	view.grab(id)
+	view.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	check(not view.player.look_locked, "focus loss left it locked")
+	_free(view)
+
+
+func test_pulling_far_enough_removes_the_piece() -> void:
+	var view := _view()
+	var removed: Array[int] = []
+	view.piece_removed.connect(func(id: int) -> void: removed.append(id))
+	var id := _first(view, &"free")
+	view.grab(id)
+	view.drag(300)
+	view.cancel_pull()
+	check(removed.is_empty() and view.model.state(id) == &"free", "removed too early")
+	view.grab(id)
+	view.drag(300)
+	check(removed == [id] and view.model.state(id) == &"gone", "progress was not kept")
+	check(not view.player.look_locked, "still locked")
+	_free(view)
+
+
+func test_jammed_piece_cannot_be_grabbed() -> void:
+	var view := _view()
+	var id := _first(view, &"jammed")
+	check(not view.grab(id) and not view.player.look_locked, "grabbed a jammed piece")
+	check(view.hint(id).begins_with("Jammed"), "no hint")
+	_free(view)
+
+
+func _release_button(view: DamView) -> void:
+	Input.action_release("grab")
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.pressed = false
+	view._unhandled_input(event)
+
+
+func test_camera_stays_locked_until_the_button_is_released() -> void:
+	var view := _view()
+	Input.action_press("grab")
+	view.grab(_first(view, &"free"))
+	view.drag(5000)
+	check(view.held == -1 and view.player.look_locked, "unlocked while the button is still down")
+	_release_button(view)
+	check(not view.player.look_locked, "release left it locked")
+	_free(view)
+
+
+func test_breakthrough_keeps_the_lock_until_release() -> void:
+	var view := _view()
+	Input.action_press("grab")
+	view.grab(_first(view, &"free"))
+	view.flush()
+	check(view.player.look_locked, "flush unlocked while the button is down")
+	_release_button(view)
+	check(not view.player.look_locked, "release left it locked")
+	_free(view)
