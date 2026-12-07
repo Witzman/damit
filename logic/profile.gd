@@ -6,6 +6,8 @@ const VERSION := 1
 
 ## Tests point this somewhere else.
 static var default_path := "user://profile.json"
+## Where the game kept it while it was called "Unclog Simulator".
+static var old_path := OS.get_data_dir().path_join("godot/app_userdata/Unclog Simulator/profile.json")
 
 var path: String
 var _data := {"version": VERSION, "settings": {}}
@@ -23,6 +25,12 @@ func _init(file_path := default_path) -> void:
 	else:
 		# never overwrite something we cannot read
 		DirAccess.copy_absolute(path, path + ".bad")
+
+
+## Copies an earlier profile to target, unless there is one already.
+static func take_over(from: String, target: String) -> void:
+	if FileAccess.file_exists(from) and not FileAccess.file_exists(target):
+		DirAccess.copy_absolute(from, target)
 
 
 ## The stored value, or fallback when missing or of another type.

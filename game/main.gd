@@ -41,6 +41,7 @@ func _ready() -> void:
 	add_child(water_view)
 	hud = Hud.new()
 	add_child(hud)
+	Profile.take_over(Profile.old_path, Profile.default_path)
 	profile = Profile.new()
 	_bind_switch(hud.invert, "invert_mouse_y", false,
 		func(on: bool) -> void: player.invert_y = on)
