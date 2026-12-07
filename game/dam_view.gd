@@ -26,7 +26,7 @@ var pull_scale := 1.0
 var _tweens := {}
 var _pulls := {}
 var _home := {}
-var _outlines := {}
+var _highlights := {}
 
 
 func build(dam: DamModel) -> void:
@@ -107,7 +107,6 @@ func flush() -> void:
 		tween.tween_property(node, "position", Vector3(0, -0.1, 2.0), randf_range(0.4, 1.3)).set_ease(Tween.EASE_IN)
 		tween.tween_callback(node.queue_free)
 	nodes.clear()
-	_outlines.clear()
 
 
 ## A pull that ends by itself keeps the view still while the button is down,
@@ -123,7 +122,6 @@ func _remove(id: int) -> void:
 	var node: MeshInstance3D = nodes[id]
 	var slid := model.remove(id)
 	nodes.erase(id)
-	_outlines.erase(id)
 	_pulls.erase(id)
 	_home.erase(id)
 	if _tweens.has(id):
@@ -170,7 +168,7 @@ func _process(_delta: float) -> void:
 		else:
 			shown[aimed] = Color(1.0, 0.85, 0.4) if model.state(aimed) == &"loaded" else Color.WHITE
 	for id: int in nodes:
-		nodes[id].material_overlay = _outline(id, shown[id]) if shown.has(id) else null
+		nodes[id].material_overlay = _highlight(shown[id]) if shown.has(id) else null
 
 
 func _pick(from: Vector3, direction: Vector3) -> int:
@@ -186,14 +184,18 @@ func _pick(from: Vector3, direction: Vector3) -> int:
 	return best
 
 
-func _outline(id: int, color: Color) -> ShaderMaterial:
-	if not _outlines.has(id):
-		var material := ShaderMaterial.new()
-		material.shader = preload("res://game/outline.gdshader")
+## A see-through glow over the piece. Works on any model, thin leaves included.
+func _highlight(color: Color) -> StandardMaterial3D:
+	if not _highlights.has(color):
+		var material := StandardMaterial3D.new()
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		material.cull_mode = BaseMaterial3D.CULL_DISABLED
+		material.albedo_color = Color(color, 0.5)
+		# drawn after the water, so it stays readable below the surface
 		material.render_priority = 1
-		_outlines[id] = material
-	_outlines[id].set_shader_parameter("color", color)
-	return _outlines[id]
+		_highlights[color] = material
+	return _highlights[color]
 
 
 func _make_piece(piece: Dictionary) -> MeshInstance3D:

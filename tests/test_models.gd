@@ -38,3 +38,23 @@ func test_trees_are_batched() -> void:
 
 func test_asset_license_is_in_the_repository() -> void:
 	check(FileAccess.get_file_as_string("res://assets/kenney_nature/License.txt").contains("CC0"), "missing")
+
+
+func test_pines_are_green_and_rocks_are_grey() -> void:
+	var pine := Models.mesh("tree_pineTallA")
+	for surface in pine.get_surface_count():
+		var material: BaseMaterial3D = pine.surface_get_material(surface)
+		if material.resource_name == "leafsDark":
+			check(material.albedo_color.g > material.albedo_color.b * 1.3, "pine is teal")
+	var rock := Models.mesh("rock_largeA")
+	for surface in rock.get_surface_count():
+		var color: Color = (rock.surface_get_material(surface) as BaseMaterial3D).albedo_color
+		check(color.s < 0.45, "rock %s too colourful" % color.to_html())
+
+
+func test_highlight_lets_the_piece_show_through() -> void:
+	var main := Main.instantiate()
+	tree.root.add_child(main)
+	var material: StandardMaterial3D = main.dam_view._highlight(Color.WHITE)
+	check(material.albedo_color.a > 0.2 and material.albedo_color.a < 0.7, "alpha %f" % material.albedo_color.a)
+	main.free()
