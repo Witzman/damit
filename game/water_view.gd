@@ -51,7 +51,7 @@ func _material(flow: float, foam: float, alpha: float) -> ShaderMaterial:
 	material.shader = preload("res://game/water.gdshader")
 	material.set_shader_parameter("flow", flow)
 	material.set_shader_parameter("foam", foam)
-	material.set_shader_parameter("color", Color(0.17, 0.12, 0.06, alpha))
+	material.set_shader_parameter("color", Color(0.09, 0.065, 0.032, alpha))
 	return material
 
 

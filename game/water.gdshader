@@ -20,8 +20,8 @@ void fragment() {
 		cos(world.z * 2.3 + TIME * flow * 12.0) + 0.6 * cos((world.z - world.x) * 5.3 + TIME * 1.7)) * 0.05;
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(ripple + vec3(0.0, 1.0, 0.0)), 0.0)).xyz);
 	float flat_look = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
-	EMISSION = vec3(0.55, 0.42, 0.3) * flat_look * 0.6;
-	ALPHA = clamp(color.a + flat_look * 0.5 + wave * 0.03, 0.0, 1.0);
+	EMISSION = vec3(0.3, 0.2, 0.13) * flat_look * 0.3;
+	ALPHA = clamp(color.a + flat_look * 0.25 + wave * 0.03, 0.0, 1.0);
 	if (foam > 0.0) {
 		// broken white streaks running into the pipe, fading out at the edges
 		float streak = smoothstep(0.35, 0.9,
@@ -33,5 +33,6 @@ void fragment() {
 		EMISSION = vec3(0.0);
 		ALPHA = streak * edge * foam;
 	}
-	ROUGHNESS = 0.12;
+	ROUGHNESS = 0.3;
+	SPECULAR = 0.25;
 }

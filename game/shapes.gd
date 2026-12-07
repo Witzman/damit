@@ -128,7 +128,7 @@ static func grass() -> ArrayMesh:
 			var at := Vector3(random.randf_range(-0.12, 0.12), 0, random.randf_range(-0.12, 0.12))
 			var tip := at * 2.0 + Vector3(0, random.randf_range(0.12, 0.34), 0)
 			var wide := Vector3(0.009, 0, 0).rotated(Vector3.UP, random.randf_range(0, TAU))
-			var color := Color(0.24, 0.32, 0.1).lerp(Color(0.62, 0.52, 0.22), random.randf())
+			var color := Color(0.24, 0.32, 0.1).lerp(Color(0.44, 0.37, 0.15), random.randf())
 			_triangle(tool, at - wide, tip, at + wide, color)
 		tool.generate_normals()
 		_cache["grass"] = tool.commit()

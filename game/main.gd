@@ -24,9 +24,9 @@ var _pull_strength := 1.0
 func _ready() -> void:
 	# a late summer evening: low warm sun, hazy golden air
 	var sky := ProceduralSkyMaterial.new()
-	sky.sky_top_color = Color(0.3, 0.46, 0.7)
-	sky.sky_horizon_color = Color(0.96, 0.76, 0.54)
-	sky.ground_horizon_color = Color(0.72, 0.6, 0.46)
+	sky.sky_top_color = Color(0.2, 0.34, 0.6)
+	sky.sky_horizon_color = Color(0.86, 0.62, 0.42)
+	sky.ground_horizon_color = Color(0.4, 0.33, 0.24)
 	sky.ground_bottom_color = Color(0.2, 0.17, 0.12)
 	var environment := WorldEnvironment.new()
 	environment.environment = Environment.new()
@@ -34,19 +34,19 @@ func _ready() -> void:
 	environment.environment.sky = Sky.new()
 	environment.environment.sky.sky_material = sky
 	environment.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.environment.ambient_light_color = Color(0.66, 0.62, 0.66)
-	environment.environment.ambient_light_energy = 0.85
+	environment.environment.ambient_light_color = Color(0.52, 0.52, 0.62)
+	environment.environment.ambient_light_energy = 0.6
 	environment.environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	environment.environment.tonemap_exposure = 1.15
+	environment.environment.tonemap_exposure = 0.9
 	environment.environment.fog_enabled = true
-	environment.environment.fog_light_color = Color(0.86, 0.7, 0.52)
-	environment.environment.fog_density = 0.011
+	environment.environment.fog_light_color = Color(0.6, 0.47, 0.36)
+	environment.environment.fog_density = 0.008
 	environment.environment.fog_sky_affect = 0.2
 	add_child(environment)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-36, 48, 0)
-	sun.light_color = Color(1.0, 0.82, 0.58)
-	sun.light_energy = 1.5
+	sun.light_color = Color(1.0, 0.76, 0.5)
+	sun.light_energy = 0.95
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.directional_shadow_max_distance = 22.0
 	add_child(sun)

@@ -13,8 +13,8 @@ const LEDGE := AABB(Vector3(-2.5, -1.1, 3.9), Vector3(5.0, 1.7, 2.6))
 
 
 func _ready() -> void:
-	var grass := Materials.shared("grass", Color(0.85, 0.82, 0.6), 0.6)
-	var gravel := Materials.shared("gravel", Color(0.8, 0.74, 0.66), 0.8)
+	var grass := Materials.shared("grass", Color(0.5, 0.55, 0.36), 0.6)
+	var gravel := Materials.shared("gravel", Color(0.46, 0.4, 0.34), 0.8)
 	var steel := Materials.shared("steel", Color(0.72, 0.62, 0.52), 1.2)
 	var dark := _material(Color(0.015, 0.012, 0.01))
 
@@ -24,7 +24,7 @@ func _ready() -> void:
 		_box(Vector3(30, 2, 60), Vector3(side * 19.0, -0.4, 0), grass)
 	# road embankment and surface
 	_box(EMBANKMENT.size, EMBANKMENT.get_center(), gravel)
-	_box(Vector3(80, 0.1, 3.4), Vector3(0, ROAD_TOP - 0.04, 0), Materials.shared("asphalt", Color(0.75, 0.72, 0.7), 0.5))
+	_box(Vector3(80, 0.1, 3.4), Vector3(0, ROAD_TOP - 0.04, 0), Materials.shared("asphalt", Color(0.45, 0.43, 0.42), 0.5))
 	var paint := _material(Color(0.85, 0.7, 0.2))
 	for i in range(-12, 13):
 		_box(Vector3(1.0, 0.02, 0.1), Vector3(i * 2.4, ROAD_TOP + 0.015, 0), paint)
@@ -55,8 +55,8 @@ func _ready() -> void:
 	for i in 40:
 		var side := -1.0 if i % 2 == 0 else 1.0
 		rocks.append(_spot(random, Vector3(side * random.randf_range(3.5, 4.8), 0.4, random.randf_range(-12, 12)), 0.5, 1.4))
-	_scatter(Shapes.rock(0), rocks.slice(0, 20), Materials.shared("gravel", Color(0.72, 0.68, 0.62), 0.7))
-	_scatter(Shapes.rock(1), rocks.slice(20), Materials.shared("ground", Color(0.9, 0.85, 0.75), 0.7))
+	_scatter(Shapes.rock(0), rocks.slice(0, 20), Materials.shared("gravel", Color(0.42, 0.4, 0.36), 0.7))
+	_scatter(Shapes.rock(1), rocks.slice(20), Materials.shared("ground", Color(0.55, 0.5, 0.42), 0.7))
 
 	var trees := {}
 	for i in 420:
@@ -72,7 +72,7 @@ func _ready() -> void:
 	var bushes: Array[Transform3D] = []
 	var stumps: Array[Transform3D] = []
 	var lilies: Array[Transform3D] = []
-	for i in 700:
+	for i in 450:
 		var side := -1.0 if i % 2 == 0 else 1.0
 		var z := random.randf_range(3.0, 24.0) * (-1.0 if i % 5 == 0 else 1.0)
 		reeds.append(_spot(random, Vector3(side * random.randf_range(4.1, 6.5), 0.58, z), 1.2, 2.4))

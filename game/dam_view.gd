@@ -11,14 +11,14 @@ const Materials := preload("res://game/materials.gd")
 const Shapes := preload("res://game/shapes.gd")
 
 static var tuning := preload("res://tuning.tres")
-const SPACING := 0.42
+const SPACING := 0.34
 const PICK_RADIUS := 0.22
 const PULL_LENGTH := 0.45
 const PULL_LIFT := 0.05
 const SLIDE := Vector3(0, -0.09, 0.04)
 ## Reddish wood marks the key pieces.
-const KEY_COLOR := Color(1.0, 0.36, 0.2)
-const COLORS := {&"branch": Color(0.95, 0.86, 0.74), &"leaves": Color(1.0, 1.0, 1.0), &"mud": Color(0.62, 0.5, 0.4)}
+const KEY_COLOR := Color(0.85, 0.24, 0.12)
+const COLORS := {&"branch": Color(0.5, 0.42, 0.36), &"leaves": Color(1.0, 1.0, 1.0), &"mud": Color(0.4, 0.32, 0.25)}
 
 var player: Player
 var model: DamModel
@@ -41,7 +41,7 @@ func build(dam: DamModel) -> void:
 		var node := _make_piece(piece, dam.pieces.size() * 100 + id)
 		# higher layers sit further back, so every piece is visible from the ledge
 		node.position = Vector3(Generator.offset(piece) * SPACING,
-			-0.15 + piece.layer * 0.34, 2.95 - piece.layer * 0.2)
+			-0.13 + piece.layer * 0.25, 2.85 - piece.layer * 0.18)
 		node.rotation += Vector3(0, random.randf_range(-0.35, 0.35), random.randf_range(-0.3, 0.3))
 		add_child(node)
 		nodes[id] = node
@@ -224,7 +224,7 @@ func _make_piece(piece: Dictionary, look_seed: int) -> MeshInstance3D:
 			for i in 7:
 				var from: Vector3 = spread.call(0.12, 0.08, 0.08)
 				Shapes.stick(tool, random, from, from + spread.call(0.22, 0.14, 0.1), 0.01, Color(0.3, 0.2, 0.12))
-			for i in 170:
+			for i in 150:
 				var color := Color(0.2, 0.32, 0.07).lerp(Color(0.66, 0.43, 0.1), random.randf() * random.randf())
 				Shapes.leaf(tool, random, spread.call(0.2, 0.12, 0.12), random.randf_range(0.025, 0.045), color)
 		_:
@@ -234,6 +234,11 @@ func _make_piece(piece: Dictionary, look_seed: int) -> MeshInstance3D:
 			for i in 8:
 				var from: Vector3 = spread.call(0.12, 0.07, 0.07)
 				Shapes.stick(tool, random, from, from + spread.call(0.25, 0.14, 0.12), 0.012)
+	var twig := Color(0.28, 0.2, 0.13) if piece.kind == &"leaves" else Color.WHITE
+	for i in 4:
+		var middle: Vector3 = spread.call(0.08, 0.1, 0.08)
+		var reach: Vector3 = Vector3(random.randf_range(0.16, 0.3), random.randf_range(-0.16, 0.16), random.randf_range(-0.07, 0.07))
+		Shapes.stick(tool, random, middle - reach, middle + reach, random.randf_range(0.009, 0.019), twig)
 	var node := MeshInstance3D.new()
 	node.mesh = Shapes.finish_within(tool, Vector3(0.65, 0.34, 0.4))
 	material.albedo_color = KEY_COLOR if piece.is_key else COLORS[piece.kind]
