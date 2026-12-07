@@ -39,6 +39,7 @@ Not in there yet, so change them in the code:
 | `game/models.gd` | Loads and recolours the 3D models in `assets/` |
 | `game/hud.gd` | Text on screen and the settings menu |
 | `game/ui_theme.gd` | Colours, text sizes and boxes of all UI |
+| `game/sounds.gd` | Which sound plays when, and how loud (files in `assets/sounds/`) |
 | `game/notes.gd` | F8 playtest notes |
 | `logic/dam_generator.gd` | Builds a dam from a seed |
 | `logic/dam_model.gd` | Which piece is free, heavy, jammed or gone |

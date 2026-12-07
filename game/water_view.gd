@@ -11,6 +11,8 @@ const HELD_LEVEL := 0.4
 
 var _upstream: MeshInstance3D
 var flow: MeshInstance3D
+## How hard it is running: 0 closed, about 1 broken through.
+var strength := 0.0
 var _gush: MeshInstance3D
 var _gush_material: ShaderMaterial
 
@@ -32,7 +34,7 @@ func show_water(water: WaterModel, opening: float) -> void:
 	var flowing := water.level - water.target > 0.001
 	flow.position.y = _upstream.position.y + 0.01
 	# grows with every piece, full once the dam breaks
-	var strength := opening * (1.0 if flowing else 0.4)
+	strength = opening * (1.0 if flowing else 0.4)
 	if flowing:
 		strength = 1.0 if water.target <= 0.0 else 0.15 + opening
 	_gush.visible = strength > 0.0
