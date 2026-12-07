@@ -9,6 +9,7 @@ const Pull := preload("res://logic/pull.gd")
 const Player := preload("res://game/player.gd")
 const Models := preload("res://game/models.gd")
 
+static var tuning := preload("res://tuning.tres")
 const SPACING := 0.42
 const PICK_RADIUS := 0.22
 const PULL_LENGTH := 0.45
@@ -63,7 +64,7 @@ func hint(id: int) -> String:
 func grab(id: int) -> bool:
 	if not nodes.has(id) or not model.state(id) in [&"free", &"loaded"]:
 		return false
-	var required := 2.0 if model.state(id) == &"loaded" else 1.0
+	var required: float = tuning.heavy_factor if model.state(id) == &"loaded" else 1.0
 	if not _pulls.has(id):
 		_pulls[id] = Pull.new(required)
 	_pulls[id].change_required(required)

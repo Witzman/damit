@@ -1,0 +1,29 @@
+extends Resource
+## The numbers worth playing with. Open res://tuning.tres in the Godot editor and
+## change them in the Inspector; hover a name there to read what it does.
+
+@export_group("Water")
+## How fast the water falls while the dam is only partly open (1.0 = all of it in a second).
+@export_range(0.01, 1.0, 0.01) var drain_speed := 0.08
+## The same after the breakthrough.
+@export_range(0.01, 2.0, 0.01) var breakthrough_speed := 0.35
+## Water points for draining everything.
+@export_range(10, 100000, 10) var water_points := 1000
+
+@export_group("Dam")
+## Pieces marked as key. Removing all of them breaks the dam.
+@export_range(1, 8) var key_pieces := 3
+## Share of pieces that are stuck until another one is gone.
+@export_range(0.0, 1.0, 0.05) var jam_chance := 0.2
+
+@export_group("Pulling")
+## Mouse travel in pixels to pull out a free piece.
+@export_range(50.0, 3000.0, 10.0) var pull_distance := 600.0
+## How many times that a heavy piece needs.
+@export_range(1.0, 5.0, 0.1) var heavy_factor := 2.0
+## Heavy pieces move in steps of this share of the way.
+@export_range(0.05, 0.5, 0.05) var heavy_jerk := 0.25
+
+@export_group("Player")
+## Walking speed in metres per second.
+@export_range(0.5, 6.0, 0.1) var walk_speed := 2.0
