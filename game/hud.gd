@@ -10,6 +10,7 @@ var sensitivity: HSlider
 var pull_strength: HSlider
 var fullscreen: CheckButton
 var show_fps: CheckButton
+var shadows: CheckButton
 var fps: Label
 
 
@@ -40,6 +41,7 @@ func _init() -> void:
 	pull_strength = _slider(rows, "Pull strength", 0.5, 2.0)
 	fullscreen = _switch(rows, "Fullscreen")
 	show_fps = _switch(rows, "Show FPS")
+	shadows = _switch(rows, "Shadows")
 	fps = _label(Control.PRESET_BOTTOM_RIGHT, 22)
 	fps.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	fps.grow_vertical = Control.GROW_DIRECTION_BEGIN

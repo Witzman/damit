@@ -13,8 +13,15 @@ void vertex() {
 
 void fragment() {
 	float wave = sin(world.x * 3.1 + TIME * 1.3) * sin(world.z * 2.3 + TIME * flow * 12.0);
-	ALBEDO = color.rgb + wave * 0.035;
-	ALPHA = color.a;
+	ALBEDO = color.rgb;
+	// tea-coloured creek water that mirrors the evening sky at a flat angle
+	vec3 ripple = vec3(
+		cos(world.x * 3.1 + TIME * 1.3) + 0.6 * cos((world.x + world.z) * 7.0 - TIME * 2.1), 0.0,
+		cos(world.z * 2.3 + TIME * flow * 12.0) + 0.6 * cos((world.z - world.x) * 5.3 + TIME * 1.7)) * 0.05;
+	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(ripple + vec3(0.0, 1.0, 0.0)), 0.0)).xyz);
+	float flat_look = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
+	EMISSION = vec3(0.55, 0.42, 0.3) * flat_look * 0.6;
+	ALPHA = clamp(color.a + flat_look * 0.5 + wave * 0.03, 0.0, 1.0);
 	if (foam > 0.0) {
 		// broken white streaks running into the pipe, fading out at the edges
 		float streak = smoothstep(0.35, 0.9,
@@ -23,6 +30,7 @@ void fragment() {
 		float edge = smoothstep(0.0, 0.3, UV.x) * smoothstep(1.0, 0.7, UV.x)
 			* smoothstep(0.0, 0.3, UV.y) * smoothstep(1.0, 0.7, UV.y);
 		ALBEDO = vec3(0.92);
+		EMISSION = vec3(0.0);
 		ALPHA = streak * edge * foam;
 	}
 	ROUGHNESS = 0.12;

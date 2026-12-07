@@ -17,7 +17,7 @@ var _gush_material: ShaderMaterial
 
 func _init() -> void:
 	# upstream covers the road, which is how it gets flooded
-	_upstream = _plane(Vector2(80, 32), Vector3(0, FLOOD_Y, 14), _material(0.15, 0.0, 0.28))
+	_upstream = _plane(Vector2(80, 32), Vector3(0, FLOOD_Y, 14), _material(0.15, 0.0, 0.42))
 	_plane(Vector2(80, 28), Vector3(0, NORMAL_Y - 0.3, -16), _material(0.15, 0.0, 0.7))
 	_gush_material = _material(1.0, 0.8, 0.8)
 	_gush = _plane(Vector2(1.0, 2.6), Vector3(0, 0.0, -3.3), _gush_material)
@@ -51,7 +51,7 @@ func _material(flow: float, foam: float, alpha: float) -> ShaderMaterial:
 	material.shader = preload("res://game/water.gdshader")
 	material.set_shader_parameter("flow", flow)
 	material.set_shader_parameter("foam", foam)
-	material.set_shader_parameter("color", Color(0.16, 0.3, 0.3, alpha))
+	material.set_shader_parameter("color", Color(0.17, 0.12, 0.06, alpha))
 	return material
 
 
