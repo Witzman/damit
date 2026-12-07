@@ -7,6 +7,7 @@ const DamModel := preload("res://logic/dam_model.gd")
 const Generator := preload("res://logic/dam_generator.gd")
 const Pull := preload("res://logic/pull.gd")
 const Player := preload("res://game/player.gd")
+const Models := preload("res://game/models.gd")
 
 const SPACING := 0.42
 const PICK_RADIUS := 0.22
@@ -185,40 +186,29 @@ func _pick(from: Vector3, direction: Vector3) -> int:
 	return best
 
 
-func _outline(id: int, color: Color) -> StandardMaterial3D:
+func _outline(id: int, color: Color) -> ShaderMaterial:
 	if not _outlines.has(id):
-		var material := StandardMaterial3D.new()
-		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		material.cull_mode = BaseMaterial3D.CULL_FRONT
-		material.grow = true
-		material.grow_amount = 0.025
-		# drawn after the water, so it stays readable below the surface
+		var material := ShaderMaterial.new()
+		material.shader = preload("res://game/outline.gdshader")
 		material.render_priority = 1
-		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		_outlines[id] = material
-	_outlines[id].albedo_color = color
+	_outlines[id].set_shader_parameter("color", color)
 	return _outlines[id]
 
 
 func _make_piece(piece: Dictionary) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
-	if piece.kind == &"branch":
-		var mesh := CapsuleMesh.new()
-		mesh.radius = 0.08
-		mesh.height = 0.62
-		mesh.radial_segments = 6
-		mesh.rings = 2
-		node.mesh = mesh
-		node.rotation.z = PI / 2
-	else:
-		var mesh := SphereMesh.new()
-		mesh.radius = 0.2
-		mesh.height = 0.4 if piece.kind == &"leaves" else 0.28
-		mesh.radial_segments = 7 if piece.kind == &"leaves" else 12
-		mesh.rings = 4
-		node.mesh = mesh
+	match piece.kind:
+		&"branch":
+			node.mesh = Models.fitted("log", Vector3(0.62, 0.17, 0.17), PI / 2)
+		&"leaves":
+			node.mesh = Models.fitted("plant_bush", Vector3(0.42, 0.34, 0.4))
+		_:
+			node.mesh = Models.fitted("rock_smallA", Vector3(0.42, 0.26, 0.36))
 	var material := StandardMaterial3D.new()
 	material.albedo_color = KEY_COLOR if piece.is_key else COLORS[piece.kind]
 	material.roughness = 1.0
+	# the models are single sided in places
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	node.material_override = material
 	return node

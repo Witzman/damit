@@ -2,6 +2,7 @@ extends Node3D
 ## Static Muskoka-flavoured backdrop: creek bed, road, culvert, ledge, rocks, pines.
 ## The road runs along X at z = 0; the culvert passes under it along Z.
 
+const Models := preload("res://game/models.gd")
 const ROAD_TOP := 1.0
 const EMBANKMENT := AABB(Vector3(-40, -0.95, -2.0), Vector3(80, 1.9, 4.0))
 const LEDGE := AABB(Vector3(-2.5, -1.1, 3.9), Vector3(5.0, 1.7, 2.6))
@@ -10,7 +11,6 @@ const LEDGE := AABB(Vector3(-2.5, -1.1, 3.9), Vector3(5.0, 1.7, 2.6))
 func _ready() -> void:
 	var grass := _material(Color(0.27, 0.36, 0.19))
 	var gravel := _material(Color(0.45, 0.42, 0.37))
-	var rock := _material(Color(0.42, 0.43, 0.45))
 	var steel := _material(Color(0.55, 0.58, 0.6))
 	var dark := _material(Color(0.04, 0.04, 0.04))
 
@@ -40,34 +40,61 @@ func _ready() -> void:
 
 	var random := RandomNumberGenerator.new()
 	random.seed = 7
-	var stone := SphereMesh.new()
-	stone.radial_segments = 6
-	stone.rings = 3
+	var rocks: Array[Transform3D] = []
 	for i in 40:
 		var side := -1.0 if i % 2 == 0 else 1.0
-		var m := _mesh(stone, Vector3(side * random.randf_range(3.5, 4.8), 0.5, random.randf_range(-12, 12)), rock)
-		m.scale = Vector3.ONE * random.randf_range(0.3, 0.9)
+		rocks.append(_spot(random, Vector3(side * random.randf_range(3.5, 4.8), 0.4, random.randf_range(-12, 12)), 0.5, 1.4))
+	_batch("rock_largeA", rocks.slice(0, 20))
+	_batch("rock_largeB", rocks.slice(20))
 
-	var trunk := CylinderMesh.new()
-	trunk.top_radius = 0.12
-	trunk.bottom_radius = 0.18
-	trunk.height = 1.2
-	trunk.radial_segments = 5
-	var crown := CylinderMesh.new()
-	crown.top_radius = 0.0
-	crown.bottom_radius = 1.1
-	crown.height = 2.8
-	crown.radial_segments = 7
-	var bark := _material(Color(0.3, 0.2, 0.12))
-	var pine := _material(Color(0.12, 0.27, 0.17))
-	for i in 140:
+	var kinds := ["tree_pineRoundA", "tree_pineRoundC", "tree_pineTallA", "tree_pineTallB", "tree_pineDefaultA"]
+	var trees := {}
+	for i in 220:
 		var x := random.randf_range(5.5, 28.0) * (-1.0 if i % 2 == 0 else 1.0)
 		var z := random.randf_range(-28.0, 28.0)
 		if absf(z) < 3.0:
 			continue
-		var size := random.randf_range(0.8, 1.7)
-		_mesh(trunk, Vector3(x, 0.6 + 0.6 * size, z), bark).scale = Vector3.ONE * size
-		_mesh(crown, Vector3(x, 0.6 + 2.4 * size, z), pine).scale = Vector3.ONE * size
+		trees.get_or_add(kinds[i % kinds.size()], []).append(_spot(random, Vector3(x, 0.55, z), 1.8, 3.2))
+	for kind: String in trees:
+		_batch(kind, trees[kind])
+
+	var reeds: Array[Transform3D] = []
+	var bushes: Array[Transform3D] = []
+	var stumps: Array[Transform3D] = []
+	var lilies: Array[Transform3D] = []
+	for i in 90:
+		var side := -1.0 if i % 2 == 0 else 1.0
+		var z := random.randf_range(3.0, 24.0) * (-1.0 if i % 5 == 0 else 1.0)
+		reeds.append(_spot(random, Vector3(side * random.randf_range(4.1, 6.5), 0.58, z), 1.2, 2.4))
+		if i % 3 == 0:
+			bushes.append(_spot(random, Vector3(side * random.randf_range(5.0, 9.0), 0.58, z), 1.2, 2.2))
+		if i % 9 == 0:
+			stumps.append(_spot(random, Vector3(side * random.randf_range(4.5, 8.0), 0.58, z), 1.0, 1.8))
+		if i % 4 == 0:
+			# downstream only: upstream the water level moves
+			lilies.append(_spot(random, Vector3(random.randf_range(-3.2, 3.2), -0.17, -random.randf_range(4.0, 22.0)), 1.0, 1.8))
+	_batch("grass_large", reeds)
+	_batch("plant_bush", bushes)
+	_batch("stump_old", stumps)
+	_batch("lily_large", lilies)
+
+
+func _spot(random: RandomNumberGenerator, at: Vector3, smallest: float, largest: float) -> Transform3D:
+	var basis := Basis(Vector3.UP, random.randf_range(0.0, TAU)).scaled(Vector3.ONE * random.randf_range(smallest, largest))
+	return Transform3D(basis, at)
+
+
+## Many copies of one model in as few draw calls as it has surfaces.
+func _batch(model: String, places: Array) -> void:
+	var multimesh := MultiMesh.new()
+	multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	multimesh.mesh = Models.mesh(model)
+	multimesh.instance_count = places.size()
+	for i in places.size():
+		multimesh.set_instance_transform(i, places[i])
+	var instance := MultiMeshInstance3D.new()
+	instance.multimesh = multimesh
+	add_child(instance)
 
 
 func _material(color: Color) -> StandardMaterial3D:
