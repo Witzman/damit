@@ -21,8 +21,9 @@ func _ready() -> void:
 	# road embankment and surface
 	_box(EMBANKMENT.size, EMBANKMENT.get_center(), gravel)
 	_box(Vector3(80, 0.1, 3.4), Vector3(0, ROAD_TOP - 0.04, 0), _material(Color(0.2, 0.2, 0.21)))
+	var paint := _material(Color(0.85, 0.7, 0.2))
 	for i in range(-12, 13):
-		_box(Vector3(1.0, 0.02, 0.1), Vector3(i * 2.4, ROAD_TOP + 0.015, 0), _material(Color(0.85, 0.7, 0.2)))
+		_box(Vector3(1.0, 0.02, 0.1), Vector3(i * 2.4, ROAD_TOP + 0.015, 0), paint)
 	# culvert: pipe mouths on both sides of the road
 	for side in [-1.0, 1.0]:
 		var ring := TorusMesh.new()

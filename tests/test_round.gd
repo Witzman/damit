@@ -92,3 +92,39 @@ func test_invert_setting_is_still_there_after_a_new_start() -> void:
 	await tree.process_frame
 	check(second.hud.settings.visible, "settings menu hidden while the mouse is free")
 	second.free()
+
+
+func test_settings_apply_persist_and_survive_restart() -> void:
+	var first := Main.instantiate()
+	tree.root.add_child(first)
+	first.hud.sensitivity.value = 2.0
+	first.hud.pull_strength.value = 1.5
+	first.hud.fullscreen.button_pressed = true
+	first.hud.show_fps.button_pressed = false
+	first.new_round(2)
+	check(first.player.sensitivity == 2.0 and first.dam_view.pull_scale == 1.5, "not applied")
+	first.free()
+	var second := Main.instantiate()
+	tree.root.add_child(second)
+	check(second.player.sensitivity == 2.0 and second.dam_view.pull_scale == 1.5, "not loaded")
+	check(second.hud.fullscreen.button_pressed and not second.hud.fps.visible, "switches not loaded")
+	second.free()
+
+
+func test_hand_edited_values_are_kept_in_range() -> void:
+	var profile := preload("res://logic/profile.gd").new()
+	profile.set_setting("mouse_sensitivity", 0.0)
+	profile.set_setting("pull_strength", 99.0)
+	var main := Main.instantiate()
+	tree.root.add_child(main)
+	check(main.player.sensitivity == 0.25 and main.dam_view.pull_scale == 2.0,
+		"%f %f" % [main.player.sensitivity, main.dam_view.pull_scale])
+	main.free()
+
+
+func test_fps_is_shown_by_default() -> void:
+	var main := Main.instantiate()
+	tree.root.add_child(main)
+	await tree.process_frame
+	check(main.hud.fps.visible and main.hud.fps.text.begins_with("FPS: "), "no FPS")
+	main.free()

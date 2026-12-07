@@ -53,7 +53,7 @@ func test_jammed_piece_cannot_be_removed() -> void:
 	check(dam.remove(id).is_empty() and dam.state(id) == &"jammed" and dam.opening() == 0.0, "was removed")
 	check(dam.blocker(id) == dam.pieces[id].jammed_by, "wrong blocker")
 	dam.remove(dam.blocker(id))
-	check(dam.state(id) != &"jammed" or dam.blocker(id) == -1, "still jammed")
+	check(dam.state(id) in [&"free", &"loaded"] and dam.blocker(id) == -1, "still jammed")
 
 
 func test_same_seed_same_dam() -> void:

@@ -16,6 +16,7 @@ var water_view: WaterView
 var hud: Hud
 var profile: Profile
 var _seed := 0
+var _pull_strength := 1.0
 
 
 func _ready() -> void:
@@ -41,9 +42,14 @@ func _ready() -> void:
 	hud = Hud.new()
 	add_child(hud)
 	profile = Profile.new()
-	player.invert_y = profile.get_setting("invert_mouse_y", false)
-	hud.invert.set_pressed_no_signal(player.invert_y)
-	hud.invert.toggled.connect(_on_invert_toggled)
+	_bind_switch(hud.invert, "invert_mouse_y", false,
+		func(on: bool) -> void: player.invert_y = on)
+	_bind_slider(hud.sensitivity, "mouse_sensitivity",
+		func(value: float) -> void: player.sensitivity = value)
+	_bind_slider(hud.pull_strength, "pull_strength", _set_pull_strength)
+	_bind_switch(hud.fullscreen, "fullscreen", false, _set_fullscreen)
+	_bind_switch(hud.show_fps, "show_fps", true,
+		func(on: bool) -> void: hud.fps.visible = on)
 	new_round(randi())
 
 
@@ -55,6 +61,7 @@ func new_round(dam_seed: int) -> void:
 		dam_view.queue_free()
 	dam_view = DamView.new()
 	dam_view.player = player
+	dam_view.pull_scale = _pull_strength
 	add_child(dam_view)
 	dam_view.build(Generator.generate(dam_seed))
 	dam_view.piece_removed.connect(_on_piece_removed)
@@ -69,9 +76,34 @@ func advance_round(delta: float) -> void:
 	hud.finished.visible = water.level <= 0.0
 
 
-func _on_invert_toggled(on: bool) -> void:
-	player.invert_y = on
-	profile.set_setting("invert_mouse_y", on)
+## Every setting: load it from the profile, apply it, save it when changed.
+func _bind_switch(button: CheckButton, name: String, fallback: bool, apply: Callable) -> void:
+	var on: bool = profile.get_setting(name, fallback)
+	button.set_pressed_no_signal(on)
+	apply.call(on)
+	button.toggled.connect(func(value: bool) -> void:
+		apply.call(value)
+		profile.set_setting(name, value))
+
+
+func _bind_slider(slider: HSlider, name: String, apply: Callable) -> void:
+	var value: float = clampf(profile.get_setting(name, 1.0), slider.min_value, slider.max_value)
+	slider.set_value_no_signal(value)
+	apply.call(value)
+	slider.value_changed.connect(func(changed: float) -> void:
+		apply.call(changed)
+		profile.set_setting(name, changed))
+
+
+func _set_pull_strength(value: float) -> void:
+	_pull_strength = value
+	if dam_view != null:
+		dam_view.pull_scale = value
+
+
+func _set_fullscreen(on: bool) -> void:
+	DisplayServer.window_set_mode(
+		DisplayServer.WINDOW_MODE_FULLSCREEN if on else DisplayServer.WINDOW_MODE_WINDOWED)
 
 
 func _on_piece_removed(_id: int) -> void:
@@ -83,6 +115,7 @@ func _on_piece_removed(_id: int) -> void:
 
 func _process(delta: float) -> void:
 	advance_round(delta)
+	hud.fps.text = "FPS: %d" % Engine.get_frames_per_second()
 	hud.settings.visible = Input.mouse_mode != Input.MOUSE_MODE_CAPTURED
 	hud.hint.text = dam_view.hint(dam_view.aimed) if dam_view.nodes.has(dam_view.aimed) else ""
 

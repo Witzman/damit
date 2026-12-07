@@ -36,3 +36,11 @@ func test_look_up_and_down_can_be_inverted() -> void:
 	player.look(Vector2(100, 0))
 	check(player.rotation.y < 0.0, "left/right must not be inverted")
 	player.free()
+
+
+func test_sensitivity_scales_the_look() -> void:
+	var player := Player.new()
+	player.sensitivity = 2.0
+	player.look(Vector2(100, 0))
+	check(is_equal_approx(player.rotation.y, -200 * Player.LOOK_SPEED), "%f" % player.rotation.y)
+	player.free()
