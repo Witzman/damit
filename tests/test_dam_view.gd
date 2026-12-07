@@ -67,3 +67,33 @@ func test_jammed_piece_cannot_be_grabbed() -> void:
 	check(not view.grab(id) and not view.player.look_locked, "grabbed a jammed piece")
 	check(view.hint(id).begins_with("Jammed"), "no hint")
 	_free(view)
+
+
+func _release_button(view: DamView) -> void:
+	Input.action_release("grab")
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.pressed = false
+	view._unhandled_input(event)
+
+
+func test_camera_stays_locked_until_the_button_is_released() -> void:
+	var view := _view()
+	Input.action_press("grab")
+	view.grab(_first(view, &"free"))
+	view.drag(5000)
+	check(view.held == -1 and view.player.look_locked, "unlocked while the button is still down")
+	_release_button(view)
+	check(not view.player.look_locked, "release left it locked")
+	_free(view)
+
+
+func test_breakthrough_keeps_the_lock_until_release() -> void:
+	var view := _view()
+	Input.action_press("grab")
+	view.grab(_first(view, &"free"))
+	view.flush()
+	check(view.player.look_locked, "flush unlocked while the button is down")
+	_release_button(view)
+	check(not view.player.look_locked, "release left it locked")
+	_free(view)

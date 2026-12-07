@@ -50,3 +50,20 @@ func test_restart_during_animations_is_clean() -> void:
 		func(n: Node) -> bool: return n.get_script() == main.dam_view.get_script()).size() <= 1, "two dams")
 	check(not main.player.look_locked, "camera locked")
 	main.free()
+
+
+func test_road_stays_flooded_until_the_breakthrough() -> void:
+	var main := Main.instantiate()
+	tree.root.add_child(main)
+	var road: float = preload("res://game/scenery.gd").ROAD_TOP
+	main.water.set_dam(1.0, false)
+	for i in 200:
+		main.advance_round(0.1)
+	var surface: float = main.water_view.surface_height()
+	check(surface > road + 0.03, "road dry before the breakthrough: %f" % surface)
+	check(surface < main.water_view.FLOOD_Y - 0.15, "level barely drops: %f" % surface)
+	main.water.set_dam(1.0, true)
+	for i in 200:
+		main.advance_round(0.1)
+	check(main.water_view.surface_height() < road, "road still flooded")
+	main.free()

@@ -86,7 +86,7 @@ func cancel_pull() -> void:
 
 ## Washes away whatever is left after the breakthrough.
 func flush() -> void:
-	cancel_pull()
+	_end_pull()
 	for id: int in nodes:
 		var node: Node3D = nodes[id]
 		var tween := node.create_tween()
@@ -96,8 +96,16 @@ func flush() -> void:
 	_outlines.clear()
 
 
+## A pull that ends by itself keeps the view still while the button is down,
+## otherwise the rest of the mouse movement swings the camera.
+func _end_pull() -> void:
+	held = -1
+	if player != null:
+		player.look_locked = player.look_locked and Input.is_action_pressed("grab")
+
+
 func _remove(id: int) -> void:
-	cancel_pull()
+	_end_pull()
 	var node: MeshInstance3D = nodes[id]
 	var slid := model.remove(id)
 	nodes.erase(id)

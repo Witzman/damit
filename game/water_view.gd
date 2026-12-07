@@ -4,7 +4,10 @@ extends Node3D
 
 const WaterModel := preload("res://logic/water_model.gd")
 const NORMAL_Y := 0.15
-const FLOOD_Y := 1.15
+const FLOOD_Y := 1.4
+## Lowest surface a partly opened dam reaches: still over the road.
+const HELD_Y := 1.08
+const HELD_LEVEL := 0.4
 
 var _upstream: MeshInstance3D
 var flow: MeshInstance3D
@@ -22,7 +25,10 @@ func _init() -> void:
 
 
 func show_water(water: WaterModel, opening: float) -> void:
-	_upstream.position.y = lerpf(NORMAL_Y, FLOOD_Y, water.level)
+	if water.level >= HELD_LEVEL:
+		_upstream.position.y = remap(water.level, HELD_LEVEL, 1.0, HELD_Y, FLOOD_Y)
+	else:
+		_upstream.position.y = remap(water.level, 0.0, HELD_LEVEL, NORMAL_Y, HELD_Y)
 	var flowing := water.level - water.target > 0.001
 	flow.position.y = _upstream.position.y + 0.01
 	var strength := 1.0 if flowing else opening * 0.4
@@ -31,6 +37,10 @@ func show_water(water: WaterModel, opening: float) -> void:
 	_gush.scale.x = clampf(0.25 + strength, 0.25, 1.1)
 	flow.scale.x = _gush.scale.x
 	_gush_material.set_shader_parameter("flow", 0.3 + strength)
+
+
+func surface_height() -> float:
+	return _upstream.position.y
 
 
 func _material(flow: float, foam: float, alpha: float) -> ShaderMaterial:
