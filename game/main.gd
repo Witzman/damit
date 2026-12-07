@@ -14,6 +14,7 @@ var player: Player
 var dam_view: DamView
 var water: WaterModel
 var water_view: WaterView
+var scenery: Scenery
 var hud: Hud
 var profile: Profile
 var notes: Notes
@@ -35,7 +36,7 @@ func _ready() -> void:
 	environment.environment.sky.sky_material = sky
 	environment.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.environment.ambient_light_color = Color(0.52, 0.52, 0.62)
-	environment.environment.ambient_light_energy = 0.6
+	environment.environment.ambient_light_energy = 0.75
 	environment.environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	environment.environment.tonemap_exposure = 0.9
 	environment.environment.fog_enabled = true
@@ -46,11 +47,12 @@ func _ready() -> void:
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-36, 48, 0)
 	sun.light_color = Color(1.0, 0.76, 0.5)
-	sun.light_energy = 0.95
+	sun.light_energy = 1.15
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.directional_shadow_max_distance = 22.0
 	add_child(sun)
-	add_child(Scenery.new())
+	scenery = Scenery.new()
+	add_child(scenery)
 	player = Player.new()
 	player.position = Player.START
 	add_child(player)
@@ -95,6 +97,7 @@ func new_round(dam_seed: int) -> void:
 func advance_round(delta: float) -> void:
 	water.advance(delta)
 	water_view.show_water(water, dam_view.model.opening())
+	scenery.show_water(water_view.surface_height())
 	hud.points.text = "Water points: %d" % water.points()
 	hud.finished.visible = water.level <= 0.0
 

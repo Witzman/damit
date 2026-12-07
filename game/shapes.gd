@@ -67,8 +67,8 @@ static func lump(tool: SurfaceTool, random: RandomNumberGenerator, at: Vector3, 
 	for r in rows:
 		for s in around:
 			var n := (s + 1) % around
-			_triangle(tool, points[r][s], points[r + 1][n], points[r + 1][s], color)
-			_triangle(tool, points[r][s], points[r][n], points[r + 1][n], color)
+			_triangle(tool, points[r][s], points[r + 1][n], points[r + 1][s], color, true)
+			_triangle(tool, points[r][s], points[r][n], points[r + 1][n], color, true)
 
 
 static func start() -> SurfaceTool:
@@ -147,8 +147,9 @@ static func rock(variant: int) -> ArrayMesh:
 	return _cache[key]
 
 
-static func _triangle(tool: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, color: Color) -> void:
+static func _triangle(tool: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, color: Color,
+		smooth := false) -> void:
 	for point: Vector3 in [a, b, c]:
 		tool.set_color(color)
-		tool.set_smooth_group(-1)
+		tool.set_smooth_group(0 if smooth else -1)
 		tool.add_vertex(point)

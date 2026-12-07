@@ -7,9 +7,14 @@ const Models := preload("res://game/models.gd")
 const Materials := preload("res://game/materials.gd")
 const Shapes := preload("res://game/shapes.gd")
 const Terrain := preload("res://game/terrain.gd")
+const WaterView := preload("res://game/water_view.gd")
 const ROAD_TOP := 1.0
 ## x and z of the depth stake.
 const STAKE := Vector2(1.55, 2.55)
+
+var land: ShaderMaterial
+## Plant batches; none of them may grow where the pond stood.
+var green: Array[MultiMeshInstance3D] = []
 const EMBANKMENT := AABB(Vector3(-40, -0.95, -2.0), Vector3(80, 1.9, 4.0))
 const LEDGE := AABB(Vector3(-2.5, -1.1, 3.9), Vector3(5.0, 1.7, 2.6))
 
@@ -19,11 +24,14 @@ func _ready() -> void:
 	var steel := Materials.shared("steel", Color(0.72, 0.62, 0.52), 1.2)
 	var dark := _material(Color(0.015, 0.012, 0.01))
 
-	var land := ShaderMaterial.new()
+	land = ShaderMaterial.new()
 	land.shader = preload("res://game/terrain.gdshader")
 	land.set_shader_parameter("soil", preload("res://assets/ambientcg/ground_color.jpg"))
 	land.set_shader_parameter("gravel", preload("res://assets/ambientcg/gravel_color.jpg"))
 	land.set_shader_parameter("grass", preload("res://assets/ambientcg/grass_color.jpg"))
+	land.set_shader_parameter("mud", preload("res://assets/ambientcg/mud_color.jpg"))
+	land.set_shader_parameter("old_shore", WaterView.FLOOD_Y)
+	show_water(WaterView.FLOOD_Y)
 	_mesh(Terrain.mesh(), Vector3.ZERO, land)
 	# road embankment and surface
 	# headwall around the pipe; the land covers the rest of the embankment
@@ -61,6 +69,10 @@ func _ready() -> void:
 		var x := side * random.randf_range(1.75, 5.2)
 		var y := random.randf_range(-0.6, lerpf(0.0, 0.8, smoothstep(1.7, 4.0, absf(x))))
 		rocks.append(_spot(random, Vector3(x, y, end * random.randf_range(1.95, 2.3)), 0.35, 0.85))
+	# and along its top edge
+	for i in 50:
+		var x := random.randf_range(1.7, 5.2) * (-1.0 if i % 2 == 0 else 1.0)
+		rocks.append(_spot(random, Vector3(x, 0.86, random.randf_range(1.85, 2.0)), 0.15, 0.35))
 	# along the shores and strewn over the banks
 	for i in 260:
 		var z := random.randf_range(2.6, 26.0) * (-1.0 if i % 3 == 0 else 1.0)
@@ -72,8 +84,8 @@ func _ready() -> void:
 		var z := random.randf_range(3.9, 6.4)
 		pebbles.append(_spot(random, Vector3(x, Terrain.height(x, z), z), 0.03, 0.11))
 	var stone := Materials.shared("gravel", Color(0.42, 0.4, 0.36), 0.7)
-	_scatter(Shapes.rock(0), rocks.slice(0, 175), stone)
-	_scatter(Shapes.rock(1), rocks.slice(175), Materials.shared("ground", Color(0.55, 0.5, 0.42), 0.7))
+	_scatter(Shapes.rock(0), rocks.slice(0, 200), stone)
+	_scatter(Shapes.rock(1), rocks.slice(200), Materials.shared("ground", Color(0.55, 0.5, 0.42), 0.7))
 	_scatter(Shapes.rock(2), pebbles, stone)
 
 	var trees := {}
@@ -82,11 +94,11 @@ func _ready() -> void:
 		var z := random.randf_range(-38.0, 36.0)
 		var y := Terrain.height(x, z)
 		# not in the water, not on the road, not around the player
-		if y < 0.4 or absf(z) < 4.0 or (absf(x) < 6.0 and absf(z) < 8.0):
+		if y < 0.4 or absf(z) < 4.0 or (absf(x) < 6.0 and absf(z) < 8.0) or _was_pond(y, z):
 			continue
 		trees.get_or_add(i % 3, []).append(_spot(random, Vector3(x, y - 0.05, z), 1.2, 3.6))
 	for variant: int in trees:
-		_scatter(Shapes.pine(variant), trees[variant], Materials.foliage())
+		green.append(_scatter(Shapes.pine(variant), trees[variant], Materials.foliage()))
 
 	var reeds: Array[Transform3D] = []
 	var bushes: Array[Transform3D] = []
@@ -96,17 +108,17 @@ func _ready() -> void:
 		var z := random.randf_range(2.6, 26.0) * (-1.0 if i % 4 == 0 else 1.0)
 		var x := random.randf_range(2.4, 11.0) * (-1.0 if i % 2 == 0 else 1.0)
 		var y := Terrain.height(x, z)
-		if y > 0.15:
+		if y > 0.15 and not _was_pond(y - 0.02, z):
 			reeds.append(_spot(random, Vector3(x, y - 0.02, z), 0.6, 1.9))
 			if i % 29 == 0:
 				bushes.append(_spot(random, Vector3(x, y, z), 1.0, 2.2))
-			if i % 83 == 0:
+		if y > 0.15 and i % 83 == 0:
 				stumps.append(_spot(random, Vector3(x, y, z), 1.0, 1.8))
 		if i % 45 == 0:
 			# downstream only: upstream the water level moves
 			lilies.append(_spot(random, Vector3(random.randf_range(-2.4, 2.4), -0.17, -random.randf_range(4.0, 22.0)), 1.0, 1.8))
-	_scatter(Shapes.grass(), reeds, Materials.foliage())
-	_batch("plant_bush", bushes)
+	green.append(_scatter(Shapes.grass(), reeds, Materials.foliage()))
+	green.append(_batch("plant_bush", bushes))
 	_batch("stump_old", stumps)
 	_batch("lily_large", lilies)
 
@@ -116,12 +128,21 @@ func _spot(random: RandomNumberGenerator, at: Vector3, smallest: float, largest:
 	return Transform3D(basis, at)
 
 
-func _batch(model: String, places: Array) -> void:
-	_scatter(Models.mesh(model), places)
+func show_water(level: float) -> void:
+	land.set_shader_parameter("water_level", level)
+
+
+## Upstream of the road, below where the water stood: bare mud.
+func _was_pond(y: float, z: float) -> bool:
+	return z > 0.0 and y < WaterView.FLOOD_Y
+
+
+func _batch(model: String, places: Array) -> MultiMeshInstance3D:
+	return _scatter(Models.mesh(model), places)
 
 
 ## Many copies of one mesh in as few draw calls as it has surfaces.
-func _scatter(mesh: Mesh, places: Array, material: Material = null) -> void:
+func _scatter(mesh: Mesh, places: Array, material: Material = null) -> MultiMeshInstance3D:
 	var multimesh := MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	multimesh.mesh = mesh
@@ -130,8 +151,11 @@ func _scatter(mesh: Mesh, places: Array, material: Material = null) -> void:
 		multimesh.set_instance_transform(i, places[i])
 	var instance := MultiMeshInstance3D.new()
 	instance.multimesh = multimesh
+	# headless Godot does not give the transforms back, so tests read them here
+	instance.set_meta("places", places)
 	instance.material_override = material
 	add_child(instance)
+	return instance
 
 
 func _material(color: Color) -> StandardMaterial3D:

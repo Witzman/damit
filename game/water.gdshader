@@ -20,7 +20,8 @@ void fragment() {
 		cos(world.z * 2.3 + TIME * flow * 12.0) + 0.6 * cos((world.z - world.x) * 5.3 + TIME * 1.7)) * 0.05;
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(ripple + vec3(0.0, 1.0, 0.0)), 0.0)).xyz);
 	float flat_look = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
-	EMISSION = vec3(0.3, 0.2, 0.13) * flat_look * 0.3;
+	// a little sky in it from every angle, so the surface can be seen
+	EMISSION = vec3(0.3, 0.26, 0.26) * (0.12 + flat_look * 0.4) + max(wave, 0.0) * 0.03;
 	ALPHA = clamp(color.a + flat_look * 0.25 + wave * 0.03, 0.0, 1.0);
 	if (foam > 0.0) {
 		// broken white streaks running into the pipe, fading out at the edges

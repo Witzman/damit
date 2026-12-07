@@ -5,6 +5,10 @@ shader_type spatial;
 uniform sampler2D soil : source_color, filter_linear_mipmap_anisotropic;
 uniform sampler2D gravel : source_color, filter_linear_mipmap_anisotropic;
 uniform sampler2D grass : source_color, filter_linear_mipmap_anisotropic;
+uniform sampler2D mud : source_color, filter_linear_mipmap_anisotropic;
+// upstream of the road: where the pond stood and where it stands now
+uniform float old_shore = 1.4;
+uniform float water_level = 1.4;
 
 varying vec3 world;
 
@@ -21,7 +25,17 @@ void fragment() {
 	vec3 color = both(soil, 0.55) * vec3(0.62, 0.52, 0.42);
 	color = mix(color, both(grass, 0.6) * vec3(0.55, 0.6, 0.38), COLOR.g);
 	color = mix(color, both(gravel, 0.8) * vec3(0.55, 0.5, 0.43), COLOR.r);
-	// wet and darker close to the water line
-	ALBEDO = color * mix(0.55, 1.0, smoothstep(0.1, 0.5, world.y));
-	ROUGHNESS = 1.0;
+	// the old shore line is a little ragged
+	float ragged = sin(world.x * 2.1) * 0.03 + sin(world.z * 3.7 + world.x) * 0.02;
+	float upstream = step(0.0, world.z);
+	float shore = mix(0.0, old_shore, upstream) + ragged;
+	float level = mix(-0.15, water_level, upstream);
+	float was_wet = 1.0 - smoothstep(shore - 0.05, shore + 0.05, world.y);
+	// brown silt where the water was, stones still showing through
+	vec3 silt = both(mud, 0.7) * vec3(0.66, 0.5, 0.34);
+	color = mix(color, silt, was_wet * (1.0 - COLOR.r * 0.5));
+	// just above the sinking water it is still dark and glistening
+	float fresh = was_wet * (1.0 - smoothstep(level + 0.02, level + 0.3, world.y));
+	ALBEDO = color * mix(1.0, 0.55, fresh);
+	ROUGHNESS = mix(1.0, 0.35, fresh);
 }

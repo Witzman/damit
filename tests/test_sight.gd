@@ -60,3 +60,24 @@ func test_the_current_grows_with_the_opening() -> void:
 		widths.append(main.water_view.flow.scale.x)
 	check(widths[1] > widths[0] and widths[2] > widths[1], "same current: %s" % [widths])
 	main.free()
+
+
+func test_one_water_level_and_mud_where_the_water_was() -> void:
+	var main: Node = load("res://game/main.tscn").instantiate()
+	tree.root.add_child(main)
+	var scenery: Node = main.scenery
+	var water_view: Node = main.water_view
+	for broke: bool in [false, true]:
+		main.water.set_dam(1.0, broke)
+		for i in 100:
+			main.advance_round(0.1)
+		check(is_equal_approx(scenery.land.get_shader_parameter("water_level"), water_view.surface_height()),
+			"land does not know the level")
+	check(is_equal_approx(scenery.land.get_shader_parameter("old_shore"), water_view.FLOOD_Y), "old shore line")
+	# nothing green grows where the pond stood
+	for batch: MultiMeshInstance3D in scenery.green:
+		for place: Transform3D in batch.get_meta("places"):
+			var at := place.origin
+			check(at.z < 0.0 or at.y > water_view.FLOOD_Y - 0.1, "green under the old water line: %s" % at)
+	check(scenery.green.size() >= 3, "no plants listed")
+	main.free()
