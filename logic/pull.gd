@@ -16,6 +16,12 @@ func drag(pixels_toward_player: float) -> void:
 	_dragged += maxf(pixels_toward_player, 0.0)
 
 
+## A piece that gets lighter or heavier stays as far out as it is.
+func change_required(required_units: float) -> void:
+	_dragged = progress() * PIXELS_PER_UNIT * required_units
+	required = required_units
+
+
 func progress() -> float:
 	return clampf(_dragged / (PIXELS_PER_UNIT * required), 0.0, 1.0)
 

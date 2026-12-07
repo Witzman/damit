@@ -97,3 +97,27 @@ func test_breakthrough_keeps_the_lock_until_release() -> void:
 	_release_button(view)
 	check(not view.player.look_locked, "release left it locked")
 	_free(view)
+
+
+func test_half_pulled_piece_stays_out_when_it_slides() -> void:
+	var view := _view()
+	var upper := -1
+	var lower := -1
+	for id: int in view.model.pieces:
+		for other: int in view.model.pieces[id].above:
+			if lower == -1 and view.model.state(id) == &"loaded" and view.model.state(other) == &"free":
+				lower = id
+				upper = other
+	check(lower != -1, "seed has no suitable pair")
+	var rest: Vector3 = view.nodes[upper].position
+	view.grab(upper)
+	view.drag(300)
+	var pulled_out: float = view.nodes[upper].position.z - rest.z
+	view.cancel_pull()
+	view.grab(lower)
+	view.drag(5000)
+	await tree.create_timer(0.6).timeout
+	var expected: Vector3 = rest + view.SLIDE + Vector3(0, view.PULL_LIFT, view.PULL_LENGTH) * 0.5
+	check(pulled_out > 0.1 and view.nodes[upper].position.is_equal_approx(expected),
+		"snapped to %s, expected %s" % [view.nodes[upper].position, expected])
+	_free(view)

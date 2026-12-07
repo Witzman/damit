@@ -11,6 +11,8 @@ const Player := preload("res://game/player.gd")
 const SPACING := 0.42
 const PICK_RADIUS := 0.22
 const PULL_LENGTH := 0.45
+const PULL_LIFT := 0.05
+const SLIDE := Vector3(0, -0.09, 0.04)
 const KEY_COLOR := Color(0.72, 0.24, 0.12)
 const COLORS := {&"branch": Color(0.45, 0.3, 0.16), &"leaves": Color(0.42, 0.45, 0.12), &"mud": Color(0.23, 0.16, 0.1)}
 
@@ -19,6 +21,8 @@ var model: DamModel
 var nodes := {}
 var aimed := -1
 var held := -1
+var pull_scale := 1.0
+var _tweens := {}
 var _pulls := {}
 var _home := {}
 var _outlines := {}
@@ -61,7 +65,10 @@ func grab(id: int) -> bool:
 	var required := 2.0 if model.state(id) == &"loaded" else 1.0
 	if not _pulls.has(id):
 		_pulls[id] = Pull.new(required)
-	_pulls[id].required = required
+	_pulls[id].change_required(required)
+	if _tweens.has(id):
+		_tweens[id].kill()
+	nodes[id].position = _spot(id)
 	held = id
 	player.look_locked = true
 	return true
@@ -72,9 +79,15 @@ func drag(pixels_toward_player: float) -> void:
 		return
 	var pull: Pull = _pulls[held]
 	pull.drag(pixels_toward_player)
-	nodes[held].position = _home[held] + Vector3(0, 0.05, PULL_LENGTH) * pull.shown_progress()
+	nodes[held].position = _spot(held)
 	if pull.done():
 		_remove(held)
+
+
+## Where a piece belongs, including how far it has been pulled out.
+func _spot(id: int) -> Vector3:
+	var out: float = _pulls[id].shown_progress() if _pulls.has(id) else 0.0
+	return _home[id] + Vector3(0, PULL_LIFT, PULL_LENGTH) * out
 
 
 ## Lets go. The piece stays where it is and keeps its progress.
@@ -110,6 +123,11 @@ func _remove(id: int) -> void:
 	var slid := model.remove(id)
 	nodes.erase(id)
 	_outlines.erase(id)
+	_pulls.erase(id)
+	_home.erase(id)
+	if _tweens.has(id):
+		_tweens[id].kill()
+		_tweens.erase(id)
 	node.material_overlay = null
 	var tween := node.create_tween()
 	tween.tween_property(node, "position", node.position + Vector3(randf_range(-1.2, 1.2), 0.7, 1.1), 0.35)
@@ -117,14 +135,15 @@ func _remove(id: int) -> void:
 	tween.tween_callback(node.queue_free)
 	for other: int in slid:
 		if nodes.has(other):
-			_home[other] += Vector3(0, -0.09, 0.04)
-			nodes[other].create_tween().tween_property(nodes[other], "position", _home[other], 0.45) \
+			_home[other] += SLIDE
+			_tweens[other] = nodes[other].create_tween()
+			_tweens[other].tween_property(nodes[other], "position", _spot(other), 0.45) \
 				.set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 	piece_removed.emit(id)
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		cancel_pull()
 
 
@@ -136,7 +155,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("grab"):
 		grab(aimed)
 	elif event is InputEventMouseMotion:
-		drag(event.relative.y)
+		drag(event.screen_relative.y * pull_scale)
 
 
 func _process(_delta: float) -> void:

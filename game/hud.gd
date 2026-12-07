@@ -6,6 +6,11 @@ var finished: Label
 ## Settings menu, shown while the mouse is free (start and Esc).
 var settings: PanelContainer
 var invert: CheckButton
+var sensitivity: HSlider
+var pull_strength: HSlider
+var fullscreen: CheckButton
+var show_fps: CheckButton
+var fps: Label
 
 
 func _init() -> void:
@@ -19,21 +24,53 @@ func _init() -> void:
 	settings.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 24)
 	settings.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	add_child(settings)
+	var margin := MarginContainer.new()
+	for side in ["left", "top", "right", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 20)
+	settings.add_child(margin)
 	var rows := VBoxContainer.new()
-	settings.add_child(rows)
+	rows.custom_minimum_size.x = 380
+	margin.add_child(rows)
 	var title := Label.new()
 	title.text = "Settings"
 	title.add_theme_font_size_override("font_size", 34)
 	rows.add_child(title)
-	invert = CheckButton.new()
-	invert.text = "Invert mouse Y"
-	invert.focus_mode = Control.FOCUS_NONE
-	invert.add_theme_font_size_override("font_size", 30)
-	rows.add_child(invert)
+	invert = _switch(rows, "Invert mouse Y")
+	sensitivity = _slider(rows, "Mouse sensitivity", 0.25, 3.0)
+	pull_strength = _slider(rows, "Pull strength", 0.5, 2.0)
+	fullscreen = _switch(rows, "Fullscreen")
+	show_fps = _switch(rows, "Show FPS")
+	fps = _label(Control.PRESET_BOTTOM_RIGHT, 22)
+	fps.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	fps.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	var crosshair := _label(Control.PRESET_CENTER, 30)
 	crosshair.text = "+"
 	var help := _label(Control.PRESET_BOTTOM_LEFT, 22)
 	help.text = "Click: grab mouse   WASD: move   Hold left button and pull the mouse back   Esc: free mouse   R: restart"
+
+
+func _switch(rows: VBoxContainer, text: String) -> CheckButton:
+	var button := CheckButton.new()
+	button.text = text
+	button.focus_mode = Control.FOCUS_NONE
+	button.add_theme_font_size_override("font_size", 26)
+	rows.add_child(button)
+	return button
+
+
+func _slider(rows: VBoxContainer, text: String, low: float, high: float) -> HSlider:
+	var label := Label.new()
+	label.text = text
+	label.add_theme_font_size_override("font_size", 26)
+	rows.add_child(label)
+	var slider := HSlider.new()
+	slider.min_value = low
+	slider.max_value = high
+	slider.step = 0.05
+	slider.value = 1.0
+	slider.focus_mode = Control.FOCUS_NONE
+	rows.add_child(slider)
+	return slider
 
 
 func _label(preset: Control.LayoutPreset, size: int) -> Label:
