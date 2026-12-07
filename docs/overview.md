@@ -19,7 +19,8 @@ Not in there yet, so change them in the code:
 | Model colours | `game/models.gd` |
 | Water heights and colour | `game/water_view.gd` |
 | Sky, fog, sun | `game/main.gd` |
-| Text sizes and texts on screen | `game/hud.gd` |
+| UI colours and text sizes | `game/ui_theme.gd` |
+| Texts on screen | `game/hud.gd` |
 
 ## Files
 
@@ -37,6 +38,7 @@ Not in there yet, so change them in the code:
 | `game/shapes.gd` | Generated meshes: sticks, mud, leaves, pines, grass, rocks |
 | `game/models.gd` | Loads and recolours the 3D models in `assets/` |
 | `game/hud.gd` | Text on screen and the settings menu |
+| `game/ui_theme.gd` | Colours, text sizes and boxes of all UI |
 | `game/notes.gd` | F8 playtest notes |
 | `logic/dam_generator.gd` | Builds a dam from a seed |
 | `logic/dam_model.gd` | Which piece is free, heavy, jammed or gone |

@@ -1,5 +1,7 @@
 extends CanvasLayer
 
+const UiTheme := preload("res://game/ui_theme.gd")
+
 var points: Label
 var hint: Label
 var finished: Label
@@ -15,26 +17,23 @@ var fps: Label
 
 
 func _init() -> void:
-	points = _label(Control.PRESET_TOP_LEFT, 40)
-	hint = _label(Control.PRESET_CENTER_BOTTOM, 30)
+	points = _label(Control.PRESET_TOP_LEFT, "Chip")
+	hint = _label(Control.PRESET_CENTER_BOTTOM, "Chip")
 	hint.offset_top -= 60
 	hint.offset_bottom -= 60
-	finished = _label(Control.PRESET_CENTER_TOP, 48)
+	finished = _label(Control.PRESET_CENTER_TOP, "Banner")
 	finished.text = "Road cleared!\nRestart (R)"
 	settings = PanelContainer.new()
+	settings.theme = UiTheme.theme()
 	settings.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 24)
 	settings.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	add_child(settings)
-	var margin := MarginContainer.new()
-	for side in ["left", "top", "right", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 20)
-	settings.add_child(margin)
 	var rows := VBoxContainer.new()
 	rows.custom_minimum_size.x = 380
-	margin.add_child(rows)
+	settings.add_child(rows)
 	var title := Label.new()
 	title.text = "Settings"
-	title.add_theme_font_size_override("font_size", 34)
+	title.theme_type_variation = "Title"
 	rows.add_child(title)
 	invert = _switch(rows, "Invert mouse Y")
 	sensitivity = _slider(rows, "Mouse sensitivity", 0.25, 3.0)
@@ -42,12 +41,12 @@ func _init() -> void:
 	fullscreen = _switch(rows, "Fullscreen")
 	show_fps = _switch(rows, "Show FPS")
 	shadows = _switch(rows, "Shadows")
-	fps = _label(Control.PRESET_BOTTOM_RIGHT, 22)
+	fps = _label(Control.PRESET_BOTTOM_RIGHT, "Small")
 	fps.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	fps.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	var crosshair := _label(Control.PRESET_CENTER, 30)
+	var crosshair := _label(Control.PRESET_CENTER, "Crosshair")
 	crosshair.text = "+"
-	var help := _label(Control.PRESET_BOTTOM_LEFT, 22)
+	var help := _label(Control.PRESET_BOTTOM_LEFT, "Small")
 	help.text = "Click: grab mouse   WASD: move   Hold left button and pull the mouse back   Esc: free mouse   R: restart   F8: note"
 
 
@@ -55,7 +54,6 @@ func _switch(rows: VBoxContainer, text: String) -> CheckButton:
 	var button := CheckButton.new()
 	button.text = text
 	button.focus_mode = Control.FOCUS_NONE
-	button.add_theme_font_size_override("font_size", 26)
 	rows.add_child(button)
 	return button
 
@@ -63,7 +61,6 @@ func _switch(rows: VBoxContainer, text: String) -> CheckButton:
 func _slider(rows: VBoxContainer, text: String, low: float, high: float) -> HSlider:
 	var label := Label.new()
 	label.text = text
-	label.add_theme_font_size_override("font_size", 26)
 	rows.add_child(label)
 	var slider := HSlider.new()
 	slider.min_value = low
@@ -75,14 +72,13 @@ func _slider(rows: VBoxContainer, text: String, low: float, high: float) -> HSli
 	return slider
 
 
-func _label(preset: Control.LayoutPreset, size: int) -> Label:
+func _label(preset: Control.LayoutPreset, look: String) -> Label:
 	var label := Label.new()
+	label.theme = UiTheme.theme()
+	label.theme_type_variation = look
 	label.set_anchors_and_offsets_preset(preset, Control.PRESET_MODE_MINSIZE, 24)
 	label.grow_horizontal = Control.GROW_DIRECTION_BOTH if preset in [Control.PRESET_CENTER, Control.PRESET_CENTER_TOP, Control.PRESET_CENTER_BOTTOM] else Control.GROW_DIRECTION_END
 	label.grow_vertical = Control.GROW_DIRECTION_BEGIN if preset in [Control.PRESET_CENTER_BOTTOM, Control.PRESET_BOTTOM_LEFT] else Control.GROW_DIRECTION_END
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.add_theme_font_size_override("font_size", size)
-	label.add_theme_color_override("font_outline_color", Color.BLACK)
-	label.add_theme_constant_override("outline_size", 8)
 	add_child(label)
 	return label

@@ -128,3 +128,18 @@ func test_fps_is_shown_by_default() -> void:
 	await tree.process_frame
 	check(main.hud.fps.visible and main.hud.fps.text.begins_with("FPS: "), "no FPS")
 	main.free()
+
+
+func test_the_whole_ui_wears_the_one_theme() -> void:
+	var main := Main.instantiate()
+	tree.root.add_child(main)
+	await tree.process_frame
+	var theme: Theme = load("res://game/ui_theme.gd").theme()
+	for layer: Node in [main.hud, main.notes]:
+		for control: Control in layer.get_children():
+			check(control.theme == theme, "%s has its own look" % control.get_class())
+	for control: Control in main.hud.find_children("*", "Control", true, false):
+		check(not control.has_theme_font_size_override("font_size")
+			and not control.has_theme_color_override("font_color"), "local style on " + control.get_class())
+	check(main.hud.hint.visible == (main.hud.hint.text != ""), "empty hint box shown")
+	main.free()
