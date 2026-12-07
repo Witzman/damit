@@ -1,6 +1,8 @@
 extends CanvasLayer
 ## F8 playtest notes: the text, a picture and the game state, one folder per note.
 
+const UiTheme := preload("res://game/ui_theme.gd")
+
 ## Tests point this somewhere else.
 static var dir := "user://notes"
 static var tuning := preload("res://tuning.tres")
@@ -18,6 +20,7 @@ func _init() -> void:
 	visible = false
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var panel := PanelContainer.new()
+	panel.theme = UiTheme.theme()
 	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
 	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
@@ -26,12 +29,11 @@ func _init() -> void:
 	panel.add_child(rows)
 	var title := Label.new()
 	title.text = "Playtest note - Enter: save, Shift+Enter: new line, Esc: cancel"
-	title.add_theme_font_size_override("font_size", 26)
+	title.theme_type_variation = "Title"
 	rows.add_child(title)
 	text = TextEdit.new()
 	text.custom_minimum_size = Vector2(900, 260)
 	text.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
-	text.add_theme_font_size_override("font_size", 26)
 	text.gui_input.connect(_on_key)
 	rows.add_child(text)
 

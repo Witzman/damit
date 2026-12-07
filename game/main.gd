@@ -158,6 +158,7 @@ func _process(delta: float) -> void:
 	hud.fps.text = "FPS: %d" % Engine.get_frames_per_second()
 	hud.settings.visible = Input.mouse_mode != Input.MOUSE_MODE_CAPTURED
 	hud.hint.text = dam_view.hint(dam_view.aimed) if dam_view.nodes.has(dam_view.aimed) else ""
+	hud.hint.visible = hud.hint.text != ""
 
 
 func _unhandled_input(event: InputEvent) -> void:
