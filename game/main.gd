@@ -7,12 +7,14 @@ const Generator := preload("res://logic/dam_generator.gd")
 const WaterModel := preload("res://logic/water_model.gd")
 const WaterView := preload("res://game/water_view.gd")
 const Hud := preload("res://game/hud.gd")
+const Profile := preload("res://logic/profile.gd")
 
 var player: Player
 var dam_view: DamView
 var water: WaterModel
 var water_view: WaterView
 var hud: Hud
+var profile: Profile
 var _seed := 0
 
 
@@ -38,7 +40,10 @@ func _ready() -> void:
 	add_child(water_view)
 	hud = Hud.new()
 	add_child(hud)
-	hud.invert.toggled.connect(func(on: bool) -> void: player.invert_y = on)
+	profile = Profile.new()
+	player.invert_y = profile.get_setting("invert_mouse_y", false)
+	hud.invert.set_pressed_no_signal(player.invert_y)
+	hud.invert.toggled.connect(_on_invert_toggled)
 	new_round(randi())
 
 
@@ -64,6 +69,11 @@ func advance_round(delta: float) -> void:
 	hud.finished.visible = water.level <= 0.0
 
 
+func _on_invert_toggled(on: bool) -> void:
+	player.invert_y = on
+	profile.set_setting("invert_mouse_y", on)
+
+
 func _on_piece_removed(_id: int) -> void:
 	var model := dam_view.model
 	water.set_dam(model.opening(), model.breakthrough())
@@ -73,7 +83,7 @@ func _on_piece_removed(_id: int) -> void:
 
 func _process(delta: float) -> void:
 	advance_round(delta)
-	hud.invert.visible = Input.mouse_mode != Input.MOUSE_MODE_CAPTURED
+	hud.settings.visible = Input.mouse_mode != Input.MOUSE_MODE_CAPTURED
 	hud.hint.text = dam_view.hint(dam_view.aimed) if dam_view.nodes.has(dam_view.aimed) else ""
 
 

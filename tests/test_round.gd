@@ -73,9 +73,22 @@ func test_menu_checkbox_inverts_the_mouse_and_survives_restart() -> void:
 	var main := Main.instantiate()
 	tree.root.add_child(main)
 	await tree.process_frame
-	check(main.hud.invert.visible and not main.player.invert_y, "menu missing while the mouse is free")
+	check(main.hud.settings.visible and not main.player.invert_y, "menu missing while the mouse is free")
 	main.hud.invert.button_pressed = true
 	check(main.player.invert_y, "checkbox has no effect")
 	main.new_round(9)
 	check(main.player.invert_y and main.hud.invert.button_pressed, "lost on restart")
 	main.free()
+
+
+func test_invert_setting_is_still_there_after_a_new_start() -> void:
+	var first := Main.instantiate()
+	tree.root.add_child(first)
+	first.hud.invert.button_pressed = true
+	first.free()
+	var second := Main.instantiate()
+	tree.root.add_child(second)
+	check(second.player.invert_y and second.hud.invert.button_pressed, "not loaded")
+	await tree.process_frame
+	check(second.hud.settings.visible, "settings menu hidden while the mouse is free")
+	second.free()

@@ -13,6 +13,9 @@ class ErrorCounter extends Logger:
 			count += 1
 
 
+const TEST_PROFILE := "user://test_profile.json"
+
+
 func _initialize() -> void:
 	_run.call_deferred()
 
@@ -20,6 +23,10 @@ func _initialize() -> void:
 func _run() -> void:
 	var errors := ErrorCounter.new()
 	OS.add_logger(errors)
+	# tests never touch the real profile, and each one starts without one
+	var profile: GDScript = load("res://logic/profile.gd") if ResourceLoader.exists("res://logic/profile.gd") else null
+	if profile != null:
+		profile.default_path = TEST_PROFILE
 	var total := 0
 	var failed := 0
 	var files := Array(DirAccess.get_files_at("res://tests"))
@@ -37,6 +44,8 @@ func _run() -> void:
 			var name: String = method.name
 			if not name.begins_with("test_"):
 				continue
+			if FileAccess.file_exists(TEST_PROFILE):
+				DirAccess.remove_absolute(TEST_PROFILE)
 			var case: RefCounted = script.new()
 			case.tree = self
 			var errors_before := errors.count
