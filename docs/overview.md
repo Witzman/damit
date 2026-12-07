@@ -53,5 +53,5 @@ data folder: `%APPDATA%\Stick by Stick` on Windows, `~/.local/share/Stick by Sti
 on Linux.
 
 `tests/` runs with `godot --headless --path . --script tests/run.gd`,
-`tools/screenshot.gd` renders pictures, `.github/workflows/build.yml` tests and
+`tools/screenshot.gd` renders pictures, `tools/bot.gd` plays two rounds with input events, `.github/workflows/build.yml` tests and
 builds both platforms.
