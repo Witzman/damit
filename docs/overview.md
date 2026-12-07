@@ -1,0 +1,45 @@
+# Code overview
+
+Godot 4, GDScript. `logic/` holds the rules and knows nothing about the screen,
+`game/` draws them and reads input. Scenes are built in code; `game/main.tscn`
+only starts `game/main.gd`.
+
+## Changing numbers
+
+Open the project in the Godot editor, click `tuning.tres` in the FileSystem dock
+and edit the values in the Inspector (water, dam, pulling, walking). Save with
+Ctrl+S, run with F5. A value you changed has an arrow to reset it.
+
+Not in there yet, so change them in the code:
+
+| What | Where |
+|---|---|
+| Piece colours, highlight, pull and slide animation | top of `game/dam_view.gd` |
+| Landscape colours, trees and rocks | `game/scenery.gd` |
+| Model colours | `game/models.gd` |
+| Water heights and colour | `game/water_view.gd` |
+| Sky, fog, sun | `game/main.gd` |
+| Text sizes and texts on screen | `game/hud.gd` |
+
+## Files
+
+| File | What it does |
+|---|---|
+| `game/main.gd` | Puts the scene together, runs a round, connects settings to the profile |
+| `game/player.gd` | First-person camera, walking, mouse look |
+| `game/dam_view.gd` | Draws the dam, aiming, pulling, hints |
+| `game/water_view.gd` | Water surfaces and flow |
+| `game/water.gdshader` | How the water looks |
+| `game/scenery.gd` | Road, culvert, banks, rocks, trees |
+| `game/models.gd` | Loads and recolours the 3D models in `assets/` |
+| `game/hud.gd` | Text on screen and the settings menu |
+| `logic/dam_generator.gd` | Builds a dam from a seed |
+| `logic/dam_model.gd` | Which piece is free, heavy, jammed or gone |
+| `logic/pull.gd` | Progress of one pull |
+| `logic/water_model.gd` | Water level and points |
+| `logic/profile.gd` | Settings on disk |
+| `logic/tuning.gd` | The list of values in `tuning.tres` |
+
+`tests/` runs with `godot --headless --path . --script tests/run.gd`,
+`tools/screenshot.gd` renders pictures, `.github/workflows/build.yml` tests and
+builds both platforms.

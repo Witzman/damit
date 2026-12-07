@@ -16,3 +16,11 @@ func test_title_and_user_dir() -> void:
 	check(ProjectSettings.get_setting("application/config/name") == "Stick by Stick: A Beaver Dam Cleanup Sim", "title")
 	# pinned, so a renamed game does not lose the profile again
 	check(OS.get_user_data_dir().get_file() == "Stick by Stick", "user dir: " + OS.get_user_data_dir())
+
+
+func test_overview_names_every_script() -> void:
+	var page := FileAccess.get_file_as_string("res://docs/overview.md")
+	for dir: String in ["res://game", "res://logic"]:
+		for file in DirAccess.get_files_at(dir):
+			if file.ends_with(".gd") or file.ends_with(".gdshader"):
+				check(page.contains("`%s/%s`" % [dir.trim_prefix("res://"), file]), "overview misses " + file)

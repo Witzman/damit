@@ -4,7 +4,7 @@ extends RefCounted
 
 const DamModel := preload("res://logic/dam_model.gd")
 const LAYERS := 4
-const KEYS := 3
+static var tuning := preload("res://tuning.tres")
 const KINDS: Array[StringName] = [&"branch", &"branch", &"leaves", &"mud"]
 
 
@@ -41,12 +41,12 @@ static func generate(dam_seed: int) -> DamModel:
 			for other: int in layers[layer + 1]:
 				if absf(offset(dam.pieces[other]) - offset(piece)) < 0.75:
 					piece.above.append(other)
-			if random.randf() < 0.2:
+			if random.randf() < tuning.jam_chance:
 				var higher: Array = layers[random.randi_range(layer + 1, LAYERS - 1)]
 				piece.jammed_by = higher[random.randi_range(0, higher.size() - 1)]
 
 	var low: Array = layers[0] + layers[1]
-	for i in KEYS:
+	for i in tuning.key_pieces:
 		var pick: int = low.pop_at(random.randi_range(0, low.size() - 1))
 		dam.pieces[pick].is_key = true
 	return dam

@@ -4,7 +4,7 @@ extends Node3D
 const AREA := AABB(Vector3(-2.2, 0.6, 4.1), Vector3(4.4, 0.0, 1.5))
 const START := Vector3(0, 0.6, 4.7)
 const EYE_HEIGHT := 1.6
-const SPEED := 2.0
+static var tuning := preload("res://tuning.tres")
 const LOOK_SPEED := 0.0025
 
 var look_locked := false
@@ -27,7 +27,7 @@ func _init() -> void:
 
 func _physics_process(delta: float) -> void:
 	var move := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
-	var step := Vector3(move.x, 0, move.y).rotated(Vector3.UP, rotation.y) * SPEED * delta
+	var step := Vector3(move.x, 0, move.y).rotated(Vector3.UP, rotation.y) * tuning.walk_speed * delta
 	position = clamp_to_area(position + step, AREA)
 
 
