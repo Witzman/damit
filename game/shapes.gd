@@ -67,8 +67,8 @@ static func lump(tool: SurfaceTool, random: RandomNumberGenerator, at: Vector3, 
 	for r in rows:
 		for s in around:
 			var n := (s + 1) % around
-			_triangle(tool, points[r][s], points[r + 1][n], points[r + 1][s], color, true)
-			_triangle(tool, points[r][s], points[r][n], points[r + 1][n], color, true)
+			_triangle(tool, points[r][s], points[r + 1][s], points[r + 1][n], color, true)
+			_triangle(tool, points[r][s], points[r + 1][n], points[r][n], color, true)
 
 
 static func start() -> SurfaceTool:
