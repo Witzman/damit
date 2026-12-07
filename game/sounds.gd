@@ -23,6 +23,15 @@ func _ready() -> void:
 	birds = _loop("birds", BIRDS_DB)
 
 
+## Godot reports sounds still playing at quit as leaked resources.
+func _exit_tree() -> void:
+	for player: AudioStreamPlayer in get_children():
+		player.stop()
+		player.stream = null
+	# let the audio thread let go of them
+	OS.delay_msec(120)
+
+
 ## One of the recordings of a kind, a little higher or lower each time.
 func play(kind: String) -> void:
 	last = kind
