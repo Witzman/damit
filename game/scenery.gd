@@ -34,8 +34,9 @@ func _ready() -> void:
 	show_water(WaterView.FLOOD_Y)
 	_mesh(Terrain.mesh(), Vector3.ZERO, land)
 	# road embankment and surface
-	# headwall around the pipe; the land covers the rest of the embankment
-	_box(Vector3(10, EMBANKMENT.size.y, EMBANKMENT.size.z), EMBANKMENT.get_center(), gravel)
+	# earth and stone bank around the pipe; the land covers the rest of the embankment
+	for side: float in [-1.0, 1.0]:
+		_mesh(Terrain.bank(side), Vector3.ZERO, land)
 	_box(Vector3(80, 0.1, 3.4), Vector3(0, ROAD_TOP - 0.04, 0), Materials.shared("asphalt", Color(0.45, 0.43, 0.42), 0.5))
 	var paint := _material(Color(0.85, 0.7, 0.2))
 	for i in range(-12, 13):
@@ -62,17 +63,14 @@ func _ready() -> void:
 	var random := RandomNumberGenerator.new()
 	random.seed = 7
 	var rocks: Array[Transform3D] = []
-	# boulders piled against the headwall, so it has no straight edges
-	for i in 90:
+	# stones lying in the bank, thickest at its foot and around the pipe mouth
+	for i in 150:
 		var side := -1.0 if i % 2 == 0 else 1.0
 		var end := -1.0 if i % 6 == 0 else 1.0
-		var x := side * random.randf_range(1.75, 5.2)
-		var y := random.randf_range(-0.6, lerpf(0.0, 0.8, smoothstep(1.7, 4.0, absf(x))))
-		rocks.append(_spot(random, Vector3(x, y, end * random.randf_range(1.95, 2.3)), 0.35, 0.85))
-	# and along its top edge
-	for i in 50:
-		var x := random.randf_range(1.7, 5.2) * (-1.0 if i % 2 == 0 else 1.0)
-		rocks.append(_spot(random, Vector3(x, 0.86, random.randf_range(1.85, 2.0)), 0.15, 0.35))
+		var x := side * random.randf_range(0.85, 6.0)
+		var down := 1.0 - random.randf() * random.randf()
+		var at := Terrain.bank_point(x, down, end)
+		rocks.append(_spot(random, at, 0.1, 0.55 if down > 0.6 else 0.3))
 	# along the shores and strewn over the banks
 	for i in 260:
 		var z := random.randf_range(2.6, 26.0) * (-1.0 if i % 3 == 0 else 1.0)
@@ -84,8 +82,8 @@ func _ready() -> void:
 		var z := random.randf_range(3.9, 6.4)
 		pebbles.append(_spot(random, Vector3(x, Terrain.height(x, z), z), 0.03, 0.11))
 	var stone := Materials.shared("gravel", Color(0.42, 0.4, 0.36), 0.7)
-	_scatter(Shapes.rock(0), rocks.slice(0, 200), stone)
-	_scatter(Shapes.rock(1), rocks.slice(200), Materials.shared("ground", Color(0.55, 0.5, 0.42), 0.7))
+	_scatter(Shapes.rock(0), rocks.slice(0, 150), stone)
+	_scatter(Shapes.rock(1), rocks.slice(150), Materials.shared("ground", Color(0.55, 0.5, 0.42), 0.7))
 	_scatter(Shapes.rock(2), pebbles, stone)
 
 	var trees := {}

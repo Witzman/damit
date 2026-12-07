@@ -81,3 +81,16 @@ func test_one_water_level_and_mud_where_the_water_was() -> void:
 			check(at.z < 0.0 or at.y > water_view.FLOOD_Y - 0.1, "green under the old water line: %s" % at)
 	check(scenery.green.size() >= 3, "no plants listed")
 	main.free()
+
+
+func test_the_embankment_is_a_bank_not_a_wall() -> void:
+	var terrain: GDScript = load("res://game/terrain.gd")
+	var fronts := {}
+	for x: float in [0.0, 0.5, 2.5, 3.0, 3.5]:
+		var z: float = terrain.bank_point(x, 0.8, 1.0).z
+		fronts[x] = z
+		if x < 0.7:
+			check(z < 2.02, "bank covers the pipe at %s: %s" % [x, z])
+		else:
+			check(z > 2.4, "no slope at %s: %s" % [x, z])
+	check(absf(fronts[2.5] - fronts[3.0]) + absf(fronts[3.0] - fronts[3.5]) > 0.05, "dead straight: %s" % fronts)

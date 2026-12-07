@@ -9,11 +9,7 @@ static var _noise: FastNoiseLite
 
 
 static func height(x: float, z: float) -> float:
-	if _noise == null:
-		_noise = FastNoiseLite.new()
-		_noise.seed = 11
-		_noise.frequency = 0.09
-		_noise.fractal_octaves = 4
+	_prepare()
 	var rough := _noise.get_noise_2d(x * 4.0, z * 4.0)
 	var wide := _noise.get_noise_2d(x, z)
 	var away := absf(z)
@@ -39,6 +35,55 @@ static func height(x: float, z: float) -> float:
 static func _gravel_bar(x: float, z: float, rough: float) -> float:
 	var outside := maxf(maxf(absf(x) - 2.25, 4.08 - z), z - 5.9)
 	return lerpf(0.58 + rough * 0.015, -2.0, smoothstep(0.0, 1.1 if z > 4.2 else 0.25, outside))
+
+
+## A point on the earth bank the pipe comes out of. down: 0 at the road, 1 in the
+## creek bed. side: 1 for the player's side of the road, -1 for the other.
+static func bank_point(x: float, down: float, side: float) -> Vector3:
+	_prepare()
+	var rough := _noise.get_noise_2d(x * 11.0, down * 17.0 + side * 30.0)
+	var lumps := _noise.get_noise_2d(x * 4.0 + 70.0, down * 6.0 + side * 30.0)
+	# set back around the pipe, bulging and sloping out to both sides of it
+	var beside := smoothstep(0.7, 2.4, absf(x))
+	var z := 1.86 + rough * 0.1 + beside * (down * 1.25 + lumps * 0.7 * down)
+	var y := lerpf(0.94, -0.98, down) + rough * 0.16 * minf(down * 4.0, 1.0)
+	return Vector3(x, y, side * z)
+
+
+## The embankment face on one side of the road.
+static func bank(side: float) -> ArrayMesh:
+	var across := 80
+	var rows := 14
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for row in rows + 1:
+		for column in across + 1:
+			var x := -8.0 + column * 16.0 / across
+			# the first row reaches back under the road
+			var point := bank_point(x, maxf(row - 1, 0) / float(rows - 1), side)
+			if row == 0:
+				point.z = side * 1.6
+			var stony := clampf(0.45 + _noise.get_noise_2d(x * 14.0, row * 9.0) * 1.6, 0.0, 1.0)
+			var grass := (1.0 - stony) * (1.0 - smoothstep(2.0, 5.0, row))
+			tool.set_color(Color(stony, grass, 0.0))
+			tool.add_vertex(point)
+	for row in rows:
+		for column in across:
+			var a := row * (across + 1) + column
+			var b := a + across + 1
+			var order: Array = [a, a + 1, b, a + 1, b + 1, b] if side > 0.0 else [a, b, a + 1, a + 1, b, b + 1]
+			for index: int in order:
+				tool.add_index(index)
+	tool.generate_normals()
+	return tool.commit()
+
+
+static func _prepare() -> void:
+	if _noise == null:
+		_noise = FastNoiseLite.new()
+		_noise.seed = 11
+		_noise.frequency = 0.09
+		_noise.fractal_octaves = 4
 
 
 static func mesh() -> ArrayMesh:
