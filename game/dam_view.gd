@@ -1,0 +1,197 @@
+extends Node3D
+## Shows a DamModel and turns mouse input into pulls. Animations never change rules.
+
+signal piece_removed(id: int)
+
+const DamModel := preload("res://logic/dam_model.gd")
+const Generator := preload("res://logic/dam_generator.gd")
+const Pull := preload("res://logic/pull.gd")
+const Player := preload("res://game/player.gd")
+
+const SPACING := 0.42
+const PICK_RADIUS := 0.22
+const PULL_LENGTH := 0.45
+const KEY_COLOR := Color(0.72, 0.24, 0.12)
+const COLORS := {&"branch": Color(0.45, 0.3, 0.16), &"leaves": Color(0.42, 0.45, 0.12), &"mud": Color(0.23, 0.16, 0.1)}
+
+var player: Player
+var model: DamModel
+var nodes := {}
+var aimed := -1
+var held := -1
+var _pulls := {}
+var _home := {}
+var _outlines := {}
+
+
+func build(dam: DamModel) -> void:
+	model = dam
+	var random := RandomNumberGenerator.new()
+	random.seed = dam.pieces.size()
+	for id: int in dam.pieces:
+		var piece: Dictionary = dam.pieces[id]
+		var node := _make_piece(piece)
+		# higher layers sit further back, so every piece is visible from the ledge
+		node.position = Vector3(Generator.offset(piece) * SPACING,
+			-0.15 + piece.layer * 0.34, 2.95 - piece.layer * 0.2)
+		node.rotation += Vector3(0, random.randf_range(-0.25, 0.25), random.randf_range(-0.2, 0.2))
+		add_child(node)
+		nodes[id] = node
+		_home[id] = node.position
+
+
+## What to tell the player about the piece in the crosshair.
+func hint(id: int) -> String:
+	if not model.pieces.has(id):
+		return ""
+	var key := "Key piece. " if model.pieces[id].is_key else ""
+	match model.state(id):
+		&"jammed":
+			return "Jammed: remove the highlighted piece first"
+		&"loaded":
+			return key + "Heavy: hold and keep pulling toward you"
+		&"free":
+			return key + "Hold and pull toward you"
+	return ""
+
+
+func grab(id: int) -> bool:
+	if not nodes.has(id) or not model.state(id) in [&"free", &"loaded"]:
+		return false
+	var required := 2.0 if model.state(id) == &"loaded" else 1.0
+	if not _pulls.has(id):
+		_pulls[id] = Pull.new(required)
+	_pulls[id].required = required
+	held = id
+	player.look_locked = true
+	return true
+
+
+func drag(pixels_toward_player: float) -> void:
+	if held == -1:
+		return
+	var pull: Pull = _pulls[held]
+	pull.drag(pixels_toward_player)
+	nodes[held].position = _home[held] + Vector3(0, 0.05, PULL_LENGTH) * pull.shown_progress()
+	if pull.done():
+		_remove(held)
+
+
+## Lets go. The piece stays where it is and keeps its progress.
+func cancel_pull() -> void:
+	held = -1
+	if player != null:
+		player.look_locked = false
+
+
+## Washes away whatever is left after the breakthrough.
+func flush() -> void:
+	cancel_pull()
+	for id: int in nodes:
+		var node: Node3D = nodes[id]
+		var tween := node.create_tween()
+		tween.tween_property(node, "position", Vector3(0, -0.1, 2.0), randf_range(0.4, 1.3)).set_ease(Tween.EASE_IN)
+		tween.tween_callback(node.queue_free)
+	nodes.clear()
+	_outlines.clear()
+
+
+func _remove(id: int) -> void:
+	cancel_pull()
+	var node: MeshInstance3D = nodes[id]
+	var slid := model.remove(id)
+	nodes.erase(id)
+	_outlines.erase(id)
+	node.material_overlay = null
+	var tween := node.create_tween()
+	tween.tween_property(node, "position", node.position + Vector3(randf_range(-1.2, 1.2), 0.7, 1.1), 0.35)
+	tween.tween_property(node, "position:y", -1.2, 0.35).set_ease(Tween.EASE_IN)
+	tween.tween_callback(node.queue_free)
+	for other: int in slid:
+		if nodes.has(other):
+			_home[other] += Vector3(0, -0.09, 0.04)
+			nodes[other].create_tween().tween_property(nodes[other], "position", _home[other], 0.45) \
+				.set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+	piece_removed.emit(id)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		cancel_pull()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel") or event.is_action_released("grab"):
+		cancel_pull()
+	elif Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		return
+	elif event.is_action_pressed("grab"):
+		grab(aimed)
+	elif event is InputEventMouseMotion:
+		drag(event.relative.y)
+
+
+func _process(_delta: float) -> void:
+	if player == null or model == null:
+		return
+	aimed = held if held != -1 else _pick(player.camera.global_position, -player.camera.global_basis.z)
+	var shown := {}
+	if nodes.has(aimed):
+		if model.state(aimed) == &"jammed":
+			shown[model.blocker(aimed)] = Color(1.0, 0.45, 0.05)
+		else:
+			shown[aimed] = Color(1.0, 0.85, 0.4) if model.state(aimed) == &"loaded" else Color.WHITE
+	for id: int in nodes:
+		nodes[id].material_overlay = _outline(id, shown[id]) if shown.has(id) else null
+
+
+func _pick(from: Vector3, direction: Vector3) -> int:
+	var best := -1
+	var best_miss := PICK_RADIUS
+	for id: int in nodes:
+		var to: Vector3 = nodes[id].global_position - from
+		var along := to.dot(direction)
+		var miss := (to - direction * along).length()
+		if along > 0.0 and miss < best_miss:
+			best = id
+			best_miss = miss
+	return best
+
+
+func _outline(id: int, color: Color) -> StandardMaterial3D:
+	if not _outlines.has(id):
+		var material := StandardMaterial3D.new()
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		material.cull_mode = BaseMaterial3D.CULL_FRONT
+		material.grow = true
+		material.grow_amount = 0.025
+		# drawn after the water, so it stays readable below the surface
+		material.render_priority = 1
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_outlines[id] = material
+	_outlines[id].albedo_color = color
+	return _outlines[id]
+
+
+func _make_piece(piece: Dictionary) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	if piece.kind == &"branch":
+		var mesh := CapsuleMesh.new()
+		mesh.radius = 0.08
+		mesh.height = 0.62
+		mesh.radial_segments = 6
+		mesh.rings = 2
+		node.mesh = mesh
+		node.rotation.z = PI / 2
+	else:
+		var mesh := SphereMesh.new()
+		mesh.radius = 0.2
+		mesh.height = 0.4 if piece.kind == &"leaves" else 0.28
+		mesh.radial_segments = 7 if piece.kind == &"leaves" else 12
+		mesh.rings = 4
+		node.mesh = mesh
+	var material := StandardMaterial3D.new()
+	material.albedo_color = KEY_COLOR if piece.is_key else COLORS[piece.kind]
+	material.roughness = 1.0
+	node.material_override = material
+	return node
