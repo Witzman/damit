@@ -14,8 +14,8 @@ Not in there yet, so change them in the code:
 
 | What | Where |
 |---|---|
-| Piece colours, highlight, pull and slide animation | top of `game/dam_view.gd` |
-| Landscape colours, trees and rocks | `game/scenery.gd` |
+| Piece shapes and colours, highlight, pull and slide animation | top of `game/dam_view.gd` |
+| Landscape colours, number of trees and rocks | `game/scenery.gd` |
 | Model colours | `game/models.gd` |
 | Water heights and colour | `game/water_view.gd` |
 | Sky, fog, sun | `game/main.gd` |
@@ -31,6 +31,10 @@ Not in there yet, so change them in the code:
 | `game/water_view.gd` | Water surfaces and flow |
 | `game/water.gdshader` | How the water looks |
 | `game/scenery.gd` | Road, culvert, banks, rocks, trees |
+| `game/terrain.gd` | Shape of the land: creek, banks, embankment, hills |
+| `game/terrain.gdshader` | Soil, gravel and grass photos on the land |
+| `game/materials.gd` | Photo textures in `assets/ambientcg/` as materials |
+| `game/shapes.gd` | Generated meshes: sticks, mud, leaves, pines, grass, rocks |
 | `game/models.gd` | Loads and recolours the 3D models in `assets/` |
 | `game/hud.gd` | Text on screen and the settings menu |
 | `game/notes.gd` | F8 playtest notes |

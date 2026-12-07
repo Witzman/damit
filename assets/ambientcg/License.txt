@@ -1,0 +1,3 @@
+Textures from ambientCG (https://ambientcg.com), CC0 1.0 Universal, scaled to 512 px:
+Bark012 (bark), Ground037 (ground), Ground048 (mud), Gravel023 (gravel),
+Grass004 (grass), Asphalt012 (asphalt), CorrugatedSteel005 (steel).

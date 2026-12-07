@@ -7,16 +7,18 @@ const DamModel := preload("res://logic/dam_model.gd")
 const Generator := preload("res://logic/dam_generator.gd")
 const Pull := preload("res://logic/pull.gd")
 const Player := preload("res://game/player.gd")
-const Models := preload("res://game/models.gd")
+const Materials := preload("res://game/materials.gd")
+const Shapes := preload("res://game/shapes.gd")
 
 static var tuning := preload("res://tuning.tres")
-const SPACING := 0.42
+const SPACING := 0.34
 const PICK_RADIUS := 0.22
 const PULL_LENGTH := 0.45
 const PULL_LIFT := 0.05
 const SLIDE := Vector3(0, -0.09, 0.04)
-const KEY_COLOR := Color(0.72, 0.24, 0.12)
-const COLORS := {&"branch": Color(0.45, 0.3, 0.16), &"leaves": Color(0.42, 0.45, 0.12), &"mud": Color(0.23, 0.16, 0.1)}
+## Reddish wood marks the key pieces.
+const KEY_COLOR := Color(0.85, 0.24, 0.12)
+const COLORS := {&"branch": Color(0.5, 0.42, 0.36), &"leaves": Color(1.0, 1.0, 1.0), &"mud": Color(0.4, 0.32, 0.25)}
 
 var player: Player
 var model: DamModel
@@ -36,11 +38,11 @@ func build(dam: DamModel) -> void:
 	random.seed = dam.pieces.size()
 	for id: int in dam.pieces:
 		var piece: Dictionary = dam.pieces[id]
-		var node := _make_piece(piece)
+		var node := _make_piece(piece, dam.pieces.size() * 100 + id)
 		# higher layers sit further back, so every piece is visible from the ledge
 		node.position = Vector3(Generator.offset(piece) * SPACING,
-			-0.15 + piece.layer * 0.34, 2.95 - piece.layer * 0.2)
-		node.rotation += Vector3(0, random.randf_range(-0.25, 0.25), random.randf_range(-0.2, 0.2))
+			-0.13 + piece.layer * 0.25, 2.85 - piece.layer * 0.18)
+		node.rotation += Vector3(0, random.randf_range(-0.35, 0.35), random.randf_range(-0.3, 0.3))
 		add_child(node)
 		nodes[id] = node
 		_home[id] = node.position
@@ -199,19 +201,48 @@ func _highlight(color: Color) -> StandardMaterial3D:
 	return _highlights[color]
 
 
-func _make_piece(piece: Dictionary) -> MeshInstance3D:
-	var node := MeshInstance3D.new()
+## One grabbable tangle. Everything in it comes out together.
+func _make_piece(piece: Dictionary, look_seed: int) -> MeshInstance3D:
+	var random := RandomNumberGenerator.new()
+	random.seed = look_seed
+	var tool := Shapes.start()
+	var spread := func(x: float, y: float, z: float) -> Vector3:
+		return Vector3(random.randf_range(-x, x), random.randf_range(-y, y), random.randf_range(-z, z))
+	var material: StandardMaterial3D
 	match piece.kind:
 		&"branch":
-			node.mesh = Models.fitted("log", Vector3(0.62, 0.17, 0.17), PI / 2)
+			material = Materials.textured("bark", Color.WHITE, 3.0)
+			var a: Vector3 = Vector3(-0.31, 0, 0) + spread.call(0.01, 0.04, 0.04)
+			var b: Vector3 = Vector3(0.31, 0, 0) + spread.call(0.01, 0.04, 0.04)
+			Shapes.stick(tool, random, a, b, random.randf_range(0.04, 0.055), Color.WHITE, 8)
+			for i in 9:
+				var from: Vector3 = a.lerp(b, random.randf()) + spread.call(0.02, 0.03, 0.03)
+				var way: Vector3 = spread.call(0.2, 0.14, 0.1)
+				Shapes.stick(tool, random, from, from + way, random.randf_range(0.008, 0.022))
 		&"leaves":
-			node.mesh = Models.fitted("plant_bush", Vector3(0.42, 0.34, 0.4))
+			material = Materials.foliage().duplicate()
+			for i in 7:
+				var from: Vector3 = spread.call(0.12, 0.08, 0.08)
+				Shapes.stick(tool, random, from, from + spread.call(0.22, 0.14, 0.1), 0.01, Color(0.3, 0.2, 0.12))
+			for i in 150:
+				var color := Color(0.2, 0.32, 0.07).lerp(Color(0.66, 0.43, 0.1), random.randf() * random.randf())
+				Shapes.leaf(tool, random, spread.call(0.2, 0.12, 0.12), random.randf_range(0.025, 0.045), color)
 		_:
-			node.mesh = Models.fitted("rock_smallA", Vector3(0.42, 0.26, 0.36))
-	var material := StandardMaterial3D.new()
+			material = Materials.textured("mud", Color.WHITE, 3.0)
+			for i in 5:
+				Shapes.lump(tool, random, spread.call(0.11, 0.05, 0.05), Vector3(0.26, 0.17, 0.2))
+			for i in 8:
+				var from: Vector3 = spread.call(0.12, 0.07, 0.07)
+				Shapes.stick(tool, random, from, from + spread.call(0.25, 0.14, 0.12), 0.012)
+	var twig := Color(0.28, 0.2, 0.13) if piece.kind == &"leaves" else Color.WHITE
+	for i in 4:
+		var middle: Vector3 = spread.call(0.08, 0.1, 0.08)
+		var reach: Vector3 = Vector3(random.randf_range(0.16, 0.3), random.randf_range(-0.16, 0.16), random.randf_range(-0.07, 0.07))
+		Shapes.stick(tool, random, middle - reach, middle + reach, random.randf_range(0.009, 0.019), twig)
+	var node := MeshInstance3D.new()
+	node.mesh = Shapes.finish_within(tool, Vector3(0.65, 0.34, 0.4))
 	material.albedo_color = KEY_COLOR if piece.is_key else COLORS[piece.kind]
 	material.roughness = 1.0
-	# the models are single sided in places
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	node.material_override = material
 	return node

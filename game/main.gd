@@ -14,6 +14,7 @@ var player: Player
 var dam_view: DamView
 var water: WaterModel
 var water_view: WaterView
+var scenery: Scenery
 var hud: Hud
 var profile: Profile
 var notes: Notes
@@ -22,20 +23,36 @@ var _pull_strength := 1.0
 
 
 func _ready() -> void:
+	# a late summer evening: low warm sun, hazy golden air
+	var sky := ProceduralSkyMaterial.new()
+	sky.sky_top_color = Color(0.2, 0.34, 0.6)
+	sky.sky_horizon_color = Color(0.86, 0.62, 0.42)
+	sky.ground_horizon_color = Color(0.4, 0.33, 0.24)
+	sky.ground_bottom_color = Color(0.2, 0.17, 0.12)
 	var environment := WorldEnvironment.new()
 	environment.environment = Environment.new()
-	environment.environment.background_mode = Environment.BG_COLOR
-	environment.environment.background_color = Color(0.66, 0.77, 0.86)
+	environment.environment.background_mode = Environment.BG_SKY
+	environment.environment.sky = Sky.new()
+	environment.environment.sky.sky_material = sky
 	environment.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.environment.ambient_light_color = Color(0.6, 0.65, 0.72)
+	environment.environment.ambient_light_color = Color(0.52, 0.52, 0.62)
+	environment.environment.ambient_light_energy = 0.75
+	environment.environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	environment.environment.tonemap_exposure = 0.9
 	environment.environment.fog_enabled = true
-	environment.environment.fog_light_color = Color(0.66, 0.77, 0.86)
-	environment.environment.fog_density = 0.012
+	environment.environment.fog_light_color = Color(0.6, 0.47, 0.36)
+	environment.environment.fog_density = 0.008
+	environment.environment.fog_sky_affect = 0.2
 	add_child(environment)
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-50, 30, 0)
+	sun.rotation_degrees = Vector3(-36, 48, 0)
+	sun.light_color = Color(1.0, 0.76, 0.5)
+	sun.light_energy = 1.15
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	sun.directional_shadow_max_distance = 22.0
 	add_child(sun)
-	add_child(Scenery.new())
+	scenery = Scenery.new()
+	add_child(scenery)
 	player = Player.new()
 	player.position = Player.START
 	add_child(player)
@@ -53,6 +70,8 @@ func _ready() -> void:
 	_bind_switch(hud.fullscreen, "fullscreen", false, _set_fullscreen)
 	_bind_switch(hud.show_fps, "show_fps", true,
 		func(on: bool) -> void: hud.fps.visible = on)
+	_bind_switch(hud.shadows, "shadows", true,
+		func(on: bool) -> void: sun.shadow_enabled = on)
 	notes = Notes.new()
 	notes.state = _note_state
 	add_child(notes)
@@ -78,6 +97,7 @@ func new_round(dam_seed: int) -> void:
 func advance_round(delta: float) -> void:
 	water.advance(delta)
 	water_view.show_water(water, dam_view.model.opening())
+	scenery.show_water(water_view.surface_height())
 	hud.points.text = "Water points: %d" % water.points()
 	hud.finished.visible = water.level <= 0.0
 

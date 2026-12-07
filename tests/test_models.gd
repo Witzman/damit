@@ -58,3 +58,16 @@ func test_highlight_lets_the_piece_show_through() -> void:
 	var material: StandardMaterial3D = main.dam_view._highlight(Color.WHITE)
 	check(material.albedo_color.a > 0.2 and material.albedo_color.a < 0.7, "alpha %f" % material.albedo_color.a)
 	main.free()
+
+
+func test_rocks_face_outwards() -> void:
+	var shapes: GDScript = load("res://game/shapes.gd")
+	for variant in 3:
+		var arrays: Array = shapes.rock(variant).surface_get_arrays(0)
+		var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+		var outwards := 0
+		for i in points.size():
+			if normals[i].dot(points[i]) > 0.0:
+				outwards += 1
+		check(outwards > points.size() * 0.9, "rock %d is inside out: %d of %d" % [variant, outwards, points.size()])
