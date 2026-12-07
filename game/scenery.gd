@@ -3,6 +3,8 @@ extends Node3D
 ## The road runs along X at z = 0; the culvert passes under it along Z.
 
 const ROAD_TOP := 1.0
+const EMBANKMENT := AABB(Vector3(-40, -0.95, -2.0), Vector3(80, 1.9, 4.0))
+const LEDGE := AABB(Vector3(-2.5, -1.1, 3.9), Vector3(5.0, 1.7, 2.6))
 
 
 func _ready() -> void:
@@ -17,7 +19,7 @@ func _ready() -> void:
 	for side in [-1.0, 1.0]:
 		_box(Vector3(30, 2, 60), Vector3(side * 19.0, -0.4, 0), grass)
 	# road embankment and surface
-	_box(Vector3(80, 1.9, 4.0), Vector3(0, 0.0, 0), gravel)
+	_box(EMBANKMENT.size, EMBANKMENT.get_center(), gravel)
 	_box(Vector3(80, 0.1, 3.4), Vector3(0, ROAD_TOP - 0.04, 0), _material(Color(0.2, 0.2, 0.21)))
 	for i in range(-12, 13):
 		_box(Vector3(1.0, 0.02, 0.1), Vector3(i * 2.4, ROAD_TOP + 0.015, 0), _material(Color(0.85, 0.7, 0.2)))
@@ -33,7 +35,7 @@ func _ready() -> void:
 		hole.height = 0.06
 		_mesh(hole, Vector3(0, 0.1, side * 2.02), dark).rotation.x = PI / 2
 	# gravel ledge the player stands on
-	_box(Vector3(5.0, 1.7, 2.6), Vector3(0, -0.25, 5.2), gravel)
+	_box(LEDGE.size, LEDGE.get_center(), gravel)
 
 	var random := RandomNumberGenerator.new()
 	random.seed = 7

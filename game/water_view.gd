@@ -1,0 +1,53 @@
+extends Node3D
+## Water surfaces on both sides of the road, the pull into the inlet (what the
+## player sees) and the gush out of the far end.
+
+const WaterModel := preload("res://logic/water_model.gd")
+const NORMAL_Y := 0.15
+const FLOOD_Y := 1.15
+
+var _upstream: MeshInstance3D
+var flow: MeshInstance3D
+var _gush: MeshInstance3D
+var _gush_material: ShaderMaterial
+
+
+func _init() -> void:
+	# upstream covers the road, which is how it gets flooded
+	_upstream = _plane(Vector2(80, 32), Vector3(0, FLOOD_Y, 14), _material(0.15, 0.0, 0.45))
+	_plane(Vector2(80, 28), Vector3(0, NORMAL_Y - 0.3, -16), _material(0.15, 0.0, 0.7))
+	_gush_material = _material(1.0, 0.8, 0.8)
+	_gush = _plane(Vector2(1.0, 2.6), Vector3(0, 0.0, -3.3), _gush_material)
+	flow = _plane(Vector2(0.9, 1.5), Vector3(0, FLOOD_Y, 2.8), _gush_material)
+
+
+func show_water(water: WaterModel, opening: float) -> void:
+	_upstream.position.y = lerpf(NORMAL_Y, FLOOD_Y, water.level)
+	var flowing := water.level - water.target > 0.001
+	flow.position.y = _upstream.position.y + 0.01
+	var strength := 1.0 if flowing else opening * 0.4
+	_gush.visible = strength > 0.0
+	flow.visible = _gush.visible
+	_gush.scale.x = clampf(0.25 + strength, 0.25, 1.1)
+	flow.scale.x = _gush.scale.x
+	_gush_material.set_shader_parameter("flow", 0.3 + strength)
+
+
+func _material(flow: float, foam: float, alpha: float) -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = preload("res://game/water.gdshader")
+	material.set_shader_parameter("flow", flow)
+	material.set_shader_parameter("foam", foam)
+	material.set_shader_parameter("color", Color(0.16, 0.3, 0.3, alpha))
+	return material
+
+
+func _plane(size: Vector2, at: Vector3, material: Material) -> MeshInstance3D:
+	var mesh := PlaneMesh.new()
+	mesh.size = size
+	var instance := MeshInstance3D.new()
+	instance.mesh = mesh
+	instance.position = at
+	instance.material_override = material
+	add_child(instance)
+	return instance

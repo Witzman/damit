@@ -1,7 +1,7 @@
 extends Node3D
 ## First-person view on the gravel ledge in front of the culvert inlet.
 
-const AREA := AABB(Vector3(-2.2, 0.6, 4.1), Vector3(4.4, 0.0, 2.0))
+const AREA := AABB(Vector3(-2.2, 0.6, 4.1), Vector3(4.4, 0.0, 1.5))
 const START := Vector3(0, 0.6, 4.7)
 const EYE_HEIGHT := 1.6
 const SPEED := 2.0
