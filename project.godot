@@ -38,6 +38,10 @@ restart={
 "deadzone": 0.5,
 "events": [Object(InputEventKey,"physical_keycode":82)]
 }
+note={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":4194339)]
+}
 grab={
 "deadzone": 0.5,
 "events": [Object(InputEventMouseButton,"button_index":1)]

@@ -8,6 +8,7 @@ const WaterModel := preload("res://logic/water_model.gd")
 const WaterView := preload("res://game/water_view.gd")
 const Hud := preload("res://game/hud.gd")
 const Profile := preload("res://logic/profile.gd")
+const Notes := preload("res://game/notes.gd")
 
 var player: Player
 var dam_view: DamView
@@ -15,6 +16,7 @@ var water: WaterModel
 var water_view: WaterView
 var hud: Hud
 var profile: Profile
+var notes: Notes
 var _seed := 0
 var _pull_strength := 1.0
 
@@ -51,6 +53,9 @@ func _ready() -> void:
 	_bind_switch(hud.fullscreen, "fullscreen", false, _set_fullscreen)
 	_bind_switch(hud.show_fps, "show_fps", true,
 		func(on: bool) -> void: hud.fps.visible = on)
+	notes = Notes.new()
+	notes.state = _note_state
+	add_child(notes)
 	new_round(randi())
 
 
@@ -75,6 +80,20 @@ func advance_round(delta: float) -> void:
 	water_view.show_water(water, dam_view.model.opening())
 	hud.points.text = "Water points: %d" % water.points()
 	hud.finished.visible = water.level <= 0.0
+
+
+func _note_state() -> Dictionary:
+	dam_view.cancel_pull()
+	var p := player.position
+	return {
+		"seed": _seed,
+		"removed": dam_view.model.pieces.keys().filter(
+			func(id: int) -> bool: return dam_view.model.state(id) == &"gone"),
+		"water_level": water.level,
+		"position": [p.x, p.y, p.z],
+		"look": [player.rotation.y, player.camera.rotation.x],
+		"fps": Engine.get_frames_per_second(),
+	}
 
 
 ## Every setting: load it from the profile, apply it, save it when changed.

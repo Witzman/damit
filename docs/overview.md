@@ -33,12 +33,17 @@ Not in there yet, so change them in the code:
 | `game/scenery.gd` | Road, culvert, banks, rocks, trees |
 | `game/models.gd` | Loads and recolours the 3D models in `assets/` |
 | `game/hud.gd` | Text on screen and the settings menu |
+| `game/notes.gd` | F8 playtest notes |
 | `logic/dam_generator.gd` | Builds a dam from a seed |
 | `logic/dam_model.gd` | Which piece is free, heavy, jammed or gone |
 | `logic/pull.gd` | Progress of one pull |
 | `logic/water_model.gd` | Water level and points |
 | `logic/profile.gd` | Settings on disk |
 | `logic/tuning.gd` | The list of values in `tuning.tres` |
+
+F8 in the game saves a note (text, picture, state) under `notes/` in the game's
+data folder: `%APPDATA%\Stick by Stick` on Windows, `~/.local/share/Stick by Stick`
+on Linux.
 
 `tests/` runs with `godot --headless --path . --script tests/run.gd`,
 `tools/screenshot.gd` renders pictures, `.github/workflows/build.yml` tests and

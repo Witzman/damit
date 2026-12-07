@@ -41,6 +41,12 @@ func _run() -> void:
 	main.advance_round(60.0)
 	await create_timer(1.5).timeout
 	await _shot("6-cleared")
+
+	load("res://game/notes.gd").dir = OUT + "/notes"
+	main.notes.open()
+	main.notes.text.text = "Screenshot run"
+	await _shot("7-note")
+	main.notes.save()
 	quit()
 
 

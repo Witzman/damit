@@ -60,6 +60,7 @@ jobs:
             --script tools/screenshot.gd 2>&1 | tee shots.log
           ! grep -E "SCRIPT ERROR" shots.log
           test -s build/shots/6-cleared.png
+          test -s build/shots/notes/*/picture.png
 
       - uses: actions/upload-artifact@v7
         with:
