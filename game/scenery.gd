@@ -64,13 +64,15 @@ func _ready() -> void:
 	random.seed = 7
 	var rocks: Array[Transform3D] = []
 	# stones lying in the bank, thickest at its foot and around the pipe mouth
-	for i in 150:
+	for i in 260:
 		var side := -1.0 if i % 2 == 0 else 1.0
 		var end := -1.0 if i % 6 == 0 else 1.0
 		var x := side * random.randf_range(0.85, 6.0)
 		var down := 1.0 - random.randf() * random.randf()
 		var at := Terrain.bank_point(x, down, end)
-		rocks.append(_spot(random, at, 0.1, 0.55 if down > 0.6 else 0.3))
+		# half out of the earth
+		at.z += end * 0.1
+		rocks.append(_spot(random, at, 0.18, 0.65 if down > 0.6 else 0.36))
 	# along the shores and strewn over the banks
 	for i in 260:
 		var z := random.randf_range(2.6, 26.0) * (-1.0 if i % 3 == 0 else 1.0)
@@ -82,8 +84,8 @@ func _ready() -> void:
 		var z := random.randf_range(3.9, 6.4)
 		pebbles.append(_spot(random, Vector3(x, Terrain.height(x, z), z), 0.03, 0.11))
 	var stone := Materials.shared("gravel", Color(0.42, 0.4, 0.36), 0.7)
-	_scatter(Shapes.rock(0), rocks.slice(0, 150), stone)
-	_scatter(Shapes.rock(1), rocks.slice(150), Materials.shared("ground", Color(0.55, 0.5, 0.42), 0.7))
+	_scatter(Shapes.rock(0), rocks.slice(0, 260), Materials.shared("gravel", Color(0.66, 0.62, 0.56), 1.1))
+	_scatter(Shapes.rock(1), rocks.slice(260), Materials.shared("ground", Color(0.55, 0.5, 0.42), 0.7))
 	_scatter(Shapes.rock(2), pebbles, stone)
 
 	var trees := {}

@@ -17,7 +17,8 @@ void vertex() {
 }
 
 vec3 both(sampler2D photo, float size) {
-	vec2 at = world.xz + vec2(world.y * 0.7);
+	// height counts too, so steep faces are not smeared into stripes
+	vec2 at = vec2(world.x + world.y * 0.35, world.z + world.y * 1.2);
 	return mix(texture(photo, at * size).rgb, texture(photo, at.yx * size * 0.23).rgb, 0.4);
 }
 
@@ -33,9 +34,10 @@ void fragment() {
 	float was_wet = 1.0 - smoothstep(shore - 0.05, shore + 0.05, world.y);
 	// brown silt where the water was, stones still showing through
 	vec3 silt = both(mud, 0.7) * vec3(0.66, 0.5, 0.34);
-	color = mix(color, silt, was_wet * (1.0 - COLOR.r * 0.5));
+	color = mix(color, silt, was_wet * (1.0 - COLOR.r * 0.8));
 	// just above the sinking water it is still dark and glistening
 	float fresh = was_wet * (1.0 - smoothstep(level + 0.02, level + 0.3, world.y));
-	ALBEDO = color * mix(1.0, 0.55, fresh);
-	ROUGHNESS = mix(1.0, 0.35, fresh);
+	ALBEDO = color * mix(1.0, 0.7, fresh);
+	ROUGHNESS = mix(1.0, 0.75, fresh);
+	SPECULAR = 0.2;
 }

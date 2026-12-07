@@ -45,15 +45,15 @@ static func bank_point(x: float, down: float, side: float) -> Vector3:
 	var lumps := _noise.get_noise_2d(x * 4.0 + 70.0, down * 6.0 + side * 30.0)
 	# set back around the pipe, bulging and sloping out to both sides of it
 	var beside := smoothstep(0.7, 2.4, absf(x))
-	var z := 1.86 + rough * 0.1 + beside * (down * 1.25 + lumps * 0.7 * down)
-	var y := lerpf(0.94, -0.98, down) + rough * 0.16 * minf(down * 4.0, 1.0)
+	var z := 1.86 + rough * 0.18 + beside * (down * 1.25 + lumps * 0.7 * down)
+	var y := lerpf(0.94, -0.98, down) + rough * 0.28 * minf(down * 4.0, 1.0)
 	return Vector3(x, y, side * z)
 
 
 ## The embankment face on one side of the road.
 static func bank(side: float) -> ArrayMesh:
-	var across := 80
-	var rows := 14
+	var across := 96
+	var rows := 16
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for row in rows + 1:
@@ -66,6 +66,8 @@ static func bank(side: float) -> ArrayMesh:
 			var stony := clampf(0.45 + _noise.get_noise_2d(x * 14.0, row * 9.0) * 1.6, 0.0, 1.0)
 			var grass := (1.0 - stony) * (1.0 - smoothstep(2.0, 5.0, row))
 			tool.set_color(Color(stony, grass, 0.0))
+			# flat facets: broken earth, not a smooth skin
+			tool.set_smooth_group(-1)
 			tool.add_vertex(point)
 	for row in rows:
 		for column in across:
@@ -74,6 +76,7 @@ static func bank(side: float) -> ArrayMesh:
 			var order: Array = [a, a + 1, b, a + 1, b + 1, b] if side > 0.0 else [a, b, a + 1, a + 1, b, b + 1]
 			for index: int in order:
 				tool.add_index(index)
+	tool.deindex()
 	tool.generate_normals()
 	return tool.commit()
 
