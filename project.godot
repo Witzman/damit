@@ -2,7 +2,9 @@ config_version=5
 
 [application]
 
-config/name="Unclog Simulator"
+config/name="Stick by Stick: A Beaver Dam Cleanup Sim"
+config/use_custom_user_dir=true
+config/custom_user_dir_name="Stick by Stick"
 run/main_scene="res://game/main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 

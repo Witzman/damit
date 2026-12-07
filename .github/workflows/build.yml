@@ -41,15 +41,15 @@ jobs:
       - name: Export
         run: |
           mkdir -p build/windows build/linux
-          "$GODOT" --headless --path . --export-release "Windows Desktop" build/windows/unclog.exe
-          "$GODOT" --headless --path . --export-release "Linux" build/linux/unclog.x86_64
-          test -s build/windows/unclog.exe
-          test -s build/linux/unclog.x86_64
+          "$GODOT" --headless --path . --export-release "Windows Desktop" build/windows/stick-by-stick.exe
+          "$GODOT" --headless --path . --export-release "Linux" build/linux/stick-by-stick.x86_64
+          test -s build/windows/stick-by-stick.exe
+          test -s build/linux/stick-by-stick.x86_64
 
       - name: Smoke test the Linux build
         run: |
-          chmod +x build/linux/unclog.x86_64
-          build/linux/unclog.x86_64 --headless --quit-after 120 2>&1 | tee smoke.log
+          chmod +x build/linux/stick-by-stick.x86_64
+          build/linux/stick-by-stick.x86_64 --headless --quit-after 120 2>&1 | tee smoke.log
           ! grep -E "SCRIPT ERROR|^ERROR" smoke.log
 
       - name: Screenshots
@@ -68,12 +68,12 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: damit-windows
+          name: stick-by-stick-windows
           path: build/windows
 
       # tar keeps the executable bit
-      - run: tar -C build/linux -czf damit-linux.tar.gz unclog.x86_64
+      - run: tar -C build/linux -czf stick-by-stick-linux.tar.gz stick-by-stick.x86_64
       - uses: actions/upload-artifact@v7
         with:
-          name: damit-linux
-          path: damit-linux.tar.gz
+          name: stick-by-stick-linux
+          path: stick-by-stick-linux.tar.gz

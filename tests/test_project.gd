@@ -10,3 +10,9 @@ func test_input_actions() -> void:
 	for action in ["move_forward", "move_back", "move_left", "move_right", "grab", "restart"]:
 		check(InputMap.has_action(action) and not InputMap.action_get_events(action).is_empty(),
 			"missing input action " + action)
+
+
+func test_title_and_user_dir() -> void:
+	check(ProjectSettings.get_setting("application/config/name") == "Stick by Stick: A Beaver Dam Cleanup Sim", "title")
+	# pinned, so a renamed game does not lose the profile again
+	check(OS.get_user_data_dir().get_file() == "Stick by Stick", "user dir: " + OS.get_user_data_dir())

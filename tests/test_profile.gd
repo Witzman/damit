@@ -50,3 +50,21 @@ func test_saving_keeps_what_it_does_not_know() -> void:
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(PATH))
 	check(data.settings.other == 3 and data.progress.points == 7 and data.version == 1, "dropped: %s" % data)
 	_clean()
+
+
+func test_old_profile_is_taken_over_once() -> void:
+	_clean()
+	var old := "user://unit_old_profile.json"
+	Profile.take_over(old, PATH)
+	check(not FileAccess.file_exists(PATH), "made a profile out of nothing")
+	var file := FileAccess.open(old, FileAccess.WRITE)
+	file.store_string("{\"version\": 1, \"settings\": {\"invert_mouse_y\": true}}")
+	file.close()
+	Profile.take_over(old, PATH)
+	check(Profile.new(PATH).get_setting("invert_mouse_y", false) == true, "settings lost")
+	check(FileAccess.file_exists(old), "old profile removed")
+	Profile.new(PATH).set_setting("invert_mouse_y", false)
+	Profile.take_over(old, PATH)
+	check(Profile.new(PATH).get_setting("invert_mouse_y", true) == false, "overwrote the newer profile")
+	DirAccess.remove_absolute(old)
+	_clean()

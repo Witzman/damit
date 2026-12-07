@@ -27,6 +27,7 @@ func _run() -> void:
 	var profile: GDScript = load("res://logic/profile.gd") if ResourceLoader.exists("res://logic/profile.gd") else null
 	if profile != null:
 		profile.default_path = TEST_PROFILE
+		profile.old_path = ""
 	var total := 0
 	var failed := 0
 	var files := Array(DirAccess.get_files_at("res://tests"))
