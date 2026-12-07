@@ -31,6 +31,8 @@ Not in there yet, so change them in the code:
 | `game/water_view.gd` | Water surfaces and flow |
 | `game/water.gdshader` | How the water looks |
 | `game/scenery.gd` | Road, culvert, banks, rocks, trees |
+| `game/terrain.gd` | Shape of the land: creek, banks, embankment, hills |
+| `game/terrain.gdshader` | Soil, gravel and grass photos on the land |
 | `game/materials.gd` | Photo textures in `assets/ambientcg/` as materials |
 | `game/shapes.gd` | Generated meshes: sticks, mud, leaves, pines, grass, rocks |
 | `game/models.gd` | Loads and recolours the 3D models in `assets/` |

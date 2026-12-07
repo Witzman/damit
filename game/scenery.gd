@@ -1,10 +1,12 @@
 extends Node3D
-## Static Muskoka-flavoured backdrop: creek bed, road, culvert, ledge, rocks, pines.
+## Static Muskoka-flavoured backdrop: land, road, culvert, rocks, plants.
+## EMBANKMENT and LEDGE are what can hide things from the player.
 ## The road runs along X at z = 0; the culvert passes under it along Z.
 
 const Models := preload("res://game/models.gd")
 const Materials := preload("res://game/materials.gd")
 const Shapes := preload("res://game/shapes.gd")
+const Terrain := preload("res://game/terrain.gd")
 const ROAD_TOP := 1.0
 ## x and z of the depth stake.
 const STAKE := Vector2(1.55, 2.55)
@@ -13,17 +15,19 @@ const LEDGE := AABB(Vector3(-2.5, -1.1, 3.9), Vector3(5.0, 1.7, 2.6))
 
 
 func _ready() -> void:
-	var grass := Materials.shared("grass", Color(0.5, 0.55, 0.36), 0.6)
 	var gravel := Materials.shared("gravel", Color(0.46, 0.4, 0.34), 0.8)
 	var steel := Materials.shared("steel", Color(0.72, 0.62, 0.52), 1.2)
 	var dark := _material(Color(0.015, 0.012, 0.01))
 
-	_box(Vector3(80, 1, 80), Vector3(0, -1.2, 0), Materials.shared("ground", Color(0.6, 0.5, 0.4), 0.5))
-	# banks left and right of the creek
-	for side in [-1.0, 1.0]:
-		_box(Vector3(30, 2, 60), Vector3(side * 19.0, -0.4, 0), grass)
+	var land := ShaderMaterial.new()
+	land.shader = preload("res://game/terrain.gdshader")
+	land.set_shader_parameter("soil", preload("res://assets/ambientcg/ground_color.jpg"))
+	land.set_shader_parameter("gravel", preload("res://assets/ambientcg/gravel_color.jpg"))
+	land.set_shader_parameter("grass", preload("res://assets/ambientcg/grass_color.jpg"))
+	_mesh(Terrain.mesh(), Vector3.ZERO, land)
 	# road embankment and surface
-	_box(EMBANKMENT.size, EMBANKMENT.get_center(), gravel)
+	# headwall around the pipe; the land covers the rest of the embankment
+	_box(Vector3(10, EMBANKMENT.size.y, EMBANKMENT.size.z), EMBANKMENT.get_center(), gravel)
 	_box(Vector3(80, 0.1, 3.4), Vector3(0, ROAD_TOP - 0.04, 0), Materials.shared("asphalt", Color(0.45, 0.43, 0.42), 0.5))
 	var paint := _material(Color(0.85, 0.7, 0.2))
 	for i in range(-12, 13):
@@ -40,8 +44,6 @@ func _ready() -> void:
 		hole.bottom_radius = 0.62
 		hole.height = 0.06
 		_mesh(hole, Vector3(0, 0.1, side * 2.02), dark).rotation.x = PI / 2
-	# gravel ledge the player stands on
-	_box(LEDGE.size, LEDGE.get_center(), gravel)
 
 	# depth stake beside the inlet: 5 cm stripes make the falling water readable
 	var red := _material(Color(0.75, 0.16, 0.1))
@@ -52,19 +54,37 @@ func _ready() -> void:
 	var random := RandomNumberGenerator.new()
 	random.seed = 7
 	var rocks: Array[Transform3D] = []
-	for i in 40:
+	# boulders piled against the headwall, so it has no straight edges
+	for i in 90:
 		var side := -1.0 if i % 2 == 0 else 1.0
-		rocks.append(_spot(random, Vector3(side * random.randf_range(3.5, 4.8), 0.4, random.randf_range(-12, 12)), 0.5, 1.4))
-	_scatter(Shapes.rock(0), rocks.slice(0, 20), Materials.shared("gravel", Color(0.42, 0.4, 0.36), 0.7))
-	_scatter(Shapes.rock(1), rocks.slice(20), Materials.shared("ground", Color(0.55, 0.5, 0.42), 0.7))
+		var end := -1.0 if i % 6 == 0 else 1.0
+		var x := side * random.randf_range(1.75, 5.2)
+		var y := random.randf_range(-0.6, lerpf(0.0, 0.8, smoothstep(1.7, 4.0, absf(x))))
+		rocks.append(_spot(random, Vector3(x, y, end * random.randf_range(1.95, 2.3)), 0.35, 0.85))
+	# along the shores and strewn over the banks
+	for i in 260:
+		var z := random.randf_range(2.6, 26.0) * (-1.0 if i % 3 == 0 else 1.0)
+		var x := random.randf_range(2.9, 6.0) * (-1.0 if i % 2 == 0 else 1.0)
+		rocks.append(_spot(random, Vector3(x, Terrain.height(x, z), z), 0.12, 0.75 if i % 9 else 1.5))
+	var pebbles: Array[Transform3D] = []
+	for i in 500:
+		var x := random.randf_range(-2.6, 2.6)
+		var z := random.randf_range(3.9, 6.4)
+		pebbles.append(_spot(random, Vector3(x, Terrain.height(x, z), z), 0.03, 0.11))
+	var stone := Materials.shared("gravel", Color(0.42, 0.4, 0.36), 0.7)
+	_scatter(Shapes.rock(0), rocks.slice(0, 175), stone)
+	_scatter(Shapes.rock(1), rocks.slice(175), Materials.shared("ground", Color(0.55, 0.5, 0.42), 0.7))
+	_scatter(Shapes.rock(2), pebbles, stone)
 
 	var trees := {}
-	for i in 420:
-		var x := random.randf_range(5.5, 30.0) * (-1.0 if i % 2 == 0 else 1.0)
-		var z := random.randf_range(-34.0, 30.0)
-		if absf(z) < 3.0:
+	for i in 750:
+		var x := random.randf_range(-38.0, 38.0)
+		var z := random.randf_range(-38.0, 36.0)
+		var y := Terrain.height(x, z)
+		# not in the water, not on the road, not around the player
+		if y < 0.4 or absf(z) < 4.0 or (absf(x) < 6.0 and absf(z) < 8.0):
 			continue
-		trees.get_or_add(i % 3, []).append(_spot(random, Vector3(x, 0.55, z), 1.5, 3.4))
+		trees.get_or_add(i % 3, []).append(_spot(random, Vector3(x, y - 0.05, z), 1.2, 3.6))
 	for variant: int in trees:
 		_scatter(Shapes.pine(variant), trees[variant], Materials.foliage())
 
@@ -72,17 +92,19 @@ func _ready() -> void:
 	var bushes: Array[Transform3D] = []
 	var stumps: Array[Transform3D] = []
 	var lilies: Array[Transform3D] = []
-	for i in 450:
-		var side := -1.0 if i % 2 == 0 else 1.0
-		var z := random.randf_range(3.0, 24.0) * (-1.0 if i % 5 == 0 else 1.0)
-		reeds.append(_spot(random, Vector3(side * random.randf_range(4.1, 6.5), 0.58, z), 1.2, 2.4))
-		if i % 23 == 0:
-			bushes.append(_spot(random, Vector3(side * random.randf_range(5.0, 9.0), 0.58, z), 1.2, 2.2))
-		if i % 71 == 0:
-			stumps.append(_spot(random, Vector3(side * random.randf_range(4.5, 8.0), 0.58, z), 1.0, 1.8))
-		if i % 31 == 0:
+	for i in 1400:
+		var z := random.randf_range(2.6, 26.0) * (-1.0 if i % 4 == 0 else 1.0)
+		var x := random.randf_range(2.4, 11.0) * (-1.0 if i % 2 == 0 else 1.0)
+		var y := Terrain.height(x, z)
+		if y > 0.15:
+			reeds.append(_spot(random, Vector3(x, y - 0.02, z), 0.6, 1.9))
+			if i % 29 == 0:
+				bushes.append(_spot(random, Vector3(x, y, z), 1.0, 2.2))
+			if i % 83 == 0:
+				stumps.append(_spot(random, Vector3(x, y, z), 1.0, 1.8))
+		if i % 45 == 0:
 			# downstream only: upstream the water level moves
-			lilies.append(_spot(random, Vector3(random.randf_range(-3.2, 3.2), -0.17, -random.randf_range(4.0, 22.0)), 1.0, 1.8))
+			lilies.append(_spot(random, Vector3(random.randf_range(-2.4, 2.4), -0.17, -random.randf_range(4.0, 22.0)), 1.0, 1.8))
 	_scatter(Shapes.grass(), reeds, Materials.foliage())
 	_batch("plant_bush", bushes)
 	_batch("stump_old", stumps)
