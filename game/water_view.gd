@@ -6,7 +6,7 @@ const WaterModel := preload("res://logic/water_model.gd")
 const NORMAL_Y := 0.15
 const FLOOD_Y := 1.4
 ## Lowest surface a partly opened dam reaches: still over the road.
-const HELD_Y := 1.08
+const HELD_Y := 1.04
 const HELD_LEVEL := 0.4
 
 var _upstream: MeshInstance3D
@@ -31,7 +31,10 @@ func show_water(water: WaterModel, opening: float) -> void:
 		_upstream.position.y = remap(water.level, 0.0, HELD_LEVEL, NORMAL_Y, HELD_Y)
 	var flowing := water.level - water.target > 0.001
 	flow.position.y = _upstream.position.y + 0.01
-	var strength := 1.0 if flowing else opening * 0.4
+	# grows with every piece, full once the dam breaks
+	var strength := opening * (1.0 if flowing else 0.4)
+	if flowing:
+		strength = 1.0 if water.target <= 0.0 else 0.15 + opening
 	_gush.visible = strength > 0.0
 	flow.visible = _gush.visible
 	_gush.scale.x = clampf(0.25 + strength, 0.25, 1.1)

@@ -39,3 +39,20 @@ func test_huge_frame_times_never_overshoot() -> void:
 		water.set_dam(0.5, true)
 		water.advance(delta)
 		check(water.level >= 0.0 and water.points() <= 1000, "overshoot after break")
+
+
+func test_the_wider_the_opening_the_faster_it_drains() -> void:
+	var drops: Array[float] = []
+	for opening: float in [0.05, 0.3, 0.6]:
+		var water := Water.new()
+		water.set_dam(opening, false)
+		water.advance(0.2)
+		drops.append(1.0 - water.level)
+	check(drops[0] > 0.0 and drops[1] > drops[0] and drops[2] > drops[1], "not accelerating: %s" % [drops])
+
+
+func test_the_first_piece_is_not_gone_in_a_blink() -> void:
+	var water := Water.new()
+	water.set_dam(0.02, false)
+	water.advance(0.3)
+	check(water.level > water.target, "settled at once, nobody sees it sink")
