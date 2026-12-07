@@ -1,0 +1,65 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  GODOT_VERSION: 4.7.2
+  GODOT_SHA256: cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4
+  TEMPLATES_SHA256: f298490b8d44d934be425a5a65a51bf15f422428b229a06a6e11d9ffea248011
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Godot and export templates
+        run: |
+          base="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
+          cd "$RUNNER_TEMP"
+          curl -sSfLO "$base/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          curl -sSfLO "$base/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          echo "$GODOT_SHA256  Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip" | sha256sum -c
+          echo "$TEMPLATES_SHA256  Godot_v${GODOT_VERSION}-stable_export_templates.tpz" | sha256sum -c
+          unzip -q "Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          dir="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
+          mkdir -p "$dir"
+          unzip -q -j "Godot_v${GODOT_VERSION}-stable_export_templates.tpz" -d "$dir"
+          echo "GODOT=$RUNNER_TEMP/Godot_v${GODOT_VERSION}-stable_linux.x86_64" >> "$GITHUB_ENV"
+
+      - name: Test
+        run: |
+          "$GODOT" --headless --path . --import
+          "$GODOT" --headless --path . --script tests/run.gd
+
+      - name: Export
+        run: |
+          mkdir -p build/windows build/linux
+          "$GODOT" --headless --path . --export-release "Windows Desktop" build/windows/unclog.exe
+          "$GODOT" --headless --path . --export-release "Linux" build/linux/unclog.x86_64
+          test -s build/windows/unclog.exe
+          test -s build/linux/unclog.x86_64
+
+      - name: Smoke test the Linux build
+        run: |
+          chmod +x build/linux/unclog.x86_64
+          build/linux/unclog.x86_64 --headless --quit-after 120 2>&1 | tee smoke.log
+          ! grep -E "SCRIPT ERROR|^ERROR" smoke.log
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: damit-windows
+          path: build/windows
+
+      # tar keeps the executable bit
+      - run: tar -C build/linux -czf damit-linux.tar.gz unclog.x86_64
+      - uses: actions/upload-artifact@v7
+        with:
+          name: damit-linux
+          path: damit-linux.tar.gz
