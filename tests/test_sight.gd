@@ -48,10 +48,15 @@ func test_the_current_grows_with_the_opening() -> void:
 	var main: Node = load("res://game/main.tscn").instantiate()
 	tree.root.add_child(main)
 	var widths: Array[float] = []
-	for opening: float in [0.05, 0.3, 0.6]:
-		main.water.set_dam(opening, false)
+	var model: RefCounted = main.dam_view.model
+	for share: float in [0.05, 0.3, 0.6]:
+		for id: int in model.pieces:
+			if model.opening() >= share:
+				break
+			model.remove(id)
+		main.water.set_dam(model.opening(), false)
 		main.advance_round(0.05)
-		check(main.water_view.flow.visible, "no current at %s" % opening)
+		check(main.water_view.flow.visible, "no current at %s" % share)
 		widths.append(main.water_view.flow.scale.x)
 	check(widths[1] > widths[0] and widths[2] > widths[1], "same current: %s" % [widths])
 	main.free()
