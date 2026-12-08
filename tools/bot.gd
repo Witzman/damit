@@ -38,7 +38,8 @@ func _clear() -> bool:
 	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		printerr("BOT: clicking does not capture the mouse")
 		return false
-	await _walk()
+	if not await _walk():
+		return false
 	var view: Node = main.dam_view
 	var pictured := false
 	for pull in MAX_PULLS:
@@ -71,15 +72,19 @@ func _next(model: RefCounted) -> int:
 	return -1
 
 
-## A few steps left and right, with the keys.
-func _walk() -> void:
-	var before: Vector3 = main.player.position
+## A few steps left and right, with the keys. Each key is judged on its own step,
+## along the direction the player faces.
+func _walk() -> bool:
 	for key: Key in [KEY_A, KEY_D, KEY_D, KEY_A]:
+		var before: Vector3 = main.player.position
 		_key(key, true)
 		await _frames(8)
 		_key(key, false)
-		if key == KEY_A and main.player.position.x >= before.x:
-			printerr("BOT: walking does nothing")
+		var side: float = (main.player.position - before).dot(main.player.basis.x)
+		if side * (-1.0 if key == KEY_A else 1.0) < 0.05:
+			printerr("BOT: walking does nothing (", OS.get_keycode_string(key), ", ", side, ")")
+			return false
+	return true
 
 
 func _pull(view: Node, id: int) -> bool:
