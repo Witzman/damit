@@ -22,7 +22,7 @@ func _free(view: DamView) -> void:
 
 func _first(view: DamView, state: StringName) -> int:
 	for id: int in view.model.pieces:
-		if view.model.state(id) == state:
+		if view.model.state(id, view.surface) == state:
 			return id
 	return -1
 
@@ -53,19 +53,19 @@ func test_pulling_far_enough_removes_the_piece() -> void:
 	view.grab(id)
 	view.drag(300)
 	view.cancel_pull()
-	check(removed.is_empty() and view.model.state(id) == &"free", "removed too early")
+	check(removed.is_empty() and view.model.state(id, view.surface) == &"free", "removed too early")
 	view.grab(id)
 	view.drag(300)
-	check(removed == [id] and view.model.state(id) == &"gone", "progress was not kept")
+	check(removed == [id] and view.model.state(id, view.surface) == &"gone", "progress was not kept")
 	check(not view.player.look_locked, "still locked")
 	_free(view)
 
 
-func test_jammed_piece_cannot_be_grabbed() -> void:
+func test_wedged_piece_cannot_be_grabbed() -> void:
 	var view := _view()
-	var id := _first(view, &"jammed")
-	check(not view.grab(id) and not view.player.look_locked, "grabbed a jammed piece")
-	check(view.hint(id).begins_with("Jammed"), "no hint")
+	var id := _first(view, &"wedged")
+	check(not view.grab(id) and not view.player.look_locked, "grabbed a wedged piece")
+	check(view.hint(id) == view.model.reason(id, view.surface) and view.hint(id) != "", "no reason: " + view.hint(id))
 	_free(view)
 
 
@@ -88,30 +88,34 @@ func test_camera_stays_locked_until_the_button_is_released() -> void:
 	_free(view)
 
 
-func test_breakthrough_keeps_the_lock_until_release() -> void:
+func test_held_piece_that_drifts_unlocks_the_camera() -> void:
 	var view := _view()
-	Input.action_press("grab")
-	view.grab(_first(view, &"free"))
-	view.flush()
-	check(view.player.look_locked, "flush unlocked while the button is down")
-	_release_button(view)
-	check(not view.player.look_locked, "release left it locked")
+	var id := _first(view, &"free")
+	view.grab(id)
+	view.drift_away([id] as Array[int])
+	check(view.held == -1 and not view.nodes.has(id) and not view.player.look_locked, "still holding")
+	view.drag(5000)
 	_free(view)
 
 
 func test_half_pulled_piece_stays_out_when_it_slides() -> void:
 	var view := _view()
-	var upper := -1
+	view.surface = 0.15
+	for id: int in view.model.pieces:
+		if view.model.pieces[id].layer > 2:
+			view.model._gone[id] = true
 	var lower := -1
 	for id: int in view.model.pieces:
-		for other: int in view.model.pieces[id].above:
-			if lower == -1 and view.model.state(id) == &"loaded" and view.model.state(other) == &"free":
-				lower = id
-				upper = other
-	check(lower != -1, "seed has no suitable pair")
+		if view.model.pieces[id].layer == 1 and view.model.pieces[id].above.size() == 2:
+			lower = id
+			break
+	view.model.pieces[lower].merge({kind = &"branch", hooked_by = -1, wash = 1.0}, true)
+	var upper: int = view.model.pieces[lower].above[0]
+	view.model.pieces[upper].merge({kind = &"branch", hooked_by = -1, wash = 1.0}, true)
 	var rest: Vector3 = view.nodes[upper].position
 	view.grab(upper)
-	view.drag(300)
+	var half: float = view.tuning.pull_distance * 0.5
+	view.drag(half)
 	var pulled_out: float = view.nodes[upper].position.z - rest.z
 	view.cancel_pull()
 	view.grab(lower)
@@ -120,4 +124,16 @@ func test_half_pulled_piece_stays_out_when_it_slides() -> void:
 	var expected: Vector3 = rest + view.SLIDE + Vector3(0, view.PULL_LIFT, view.PULL_LENGTH) * 0.5
 	check(pulled_out > 0.1 and view.nodes[upper].position.is_equal_approx(expected),
 		"snapped to %s, expected %s" % [view.nodes[upper].position, expected])
+	_free(view)
+
+
+func test_piece_that_wedges_while_held_is_let_go() -> void:
+	var view := _view()
+	var id := _first(view, &"free")
+	view.grab(id)
+	view.model.pieces[id].kind = &"log"
+	view.drag(5000)
+	check(view.held == -1 and view.nodes.has(id) and view.model.state(id, view.surface) == &"wedged",
+		"the piece lost its node")
+	check(not view.player.look_locked, "camera locked")
 	_free(view)

@@ -31,12 +31,20 @@ func test_every_piece_is_visible_from_the_whole_ledge() -> void:
 	main.free()
 
 
+## Takes the top layers off some columns.
+func _notch(main: Node, columns: int, down_to := 3) -> void:
+	var model: RefCounted = main.dam_view.model
+	for id: int in model.pieces:
+		if model.pieces[id].column < columns and model.pieces[id].layer > down_to:
+			model._gone[id] = true
+
+
 func test_outflow_is_visible_while_water_drains() -> void:
 	var main := Main.instantiate()
 	tree.root.add_child(main)
-	main.water.set_dam(1.0, true)
+	_notch(main, 6, 0)
 	for step in 4:
-		main.advance_round(0.7)
+		main.advance_round(20.0)
 		var flow: Node3D = main.water_view.flow
 		check(flow.visible, "no flow shown")
 		for eye in _eyes():
@@ -45,21 +53,16 @@ func test_outflow_is_visible_while_water_drains() -> void:
 
 
 func test_the_current_grows_with_the_opening() -> void:
-	var main: Node = load("res://game/main.tscn").instantiate()
-	tree.root.add_child(main)
 	var widths: Array[float] = []
-	var model: RefCounted = main.dam_view.model
-	for share: float in [0.05, 0.3, 0.6]:
-		for id: int in model.pieces:
-			if model.opening() >= share:
-				break
-			model.remove(id)
-		main.water.set_dam(model.opening(), false)
+	for columns: int in [1, 2, 3]:
+		var main: Node = load("res://game/main.tscn").instantiate()
+		tree.root.add_child(main)
+		_notch(main, columns)
 		main.advance_round(0.05)
-		check(main.water_view.flow.visible, "no current at %s" % share)
+		check(main.water_view.flow.visible, "no current at %d" % columns)
 		widths.append(main.water_view.flow.scale.x)
+		main.free()
 	check(widths[1] > widths[0] and widths[2] > widths[1], "same current: %s" % [widths])
-	main.free()
 
 
 func test_one_water_level_and_mud_where_the_water_was() -> void:
@@ -67,10 +70,9 @@ func test_one_water_level_and_mud_where_the_water_was() -> void:
 	tree.root.add_child(main)
 	var scenery: Node = main.scenery
 	var water_view: Node = main.water_view
-	for broke: bool in [false, true]:
-		main.water.set_dam(1.0, broke)
-		for i in 100:
-			main.advance_round(0.1)
+	for down_to: int in [3, 0]:
+		_notch(main, 6, down_to)
+		main.advance_round(60.0)
 		check(is_equal_approx(scenery.land.get_shader_parameter("water_level"), water_view.surface_height()),
 			"land does not know the level")
 	check(is_equal_approx(scenery.land.get_shader_parameter("old_shore"), water_view.FLOOD_Y), "old shore line")

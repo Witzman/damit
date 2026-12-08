@@ -42,9 +42,9 @@ Not in there yet, so change them in the code:
 | `game/sounds.gd` | Which sound plays when, and how loud (files in `assets/sounds/`) |
 | `game/notes.gd` | F8 playtest notes |
 | `logic/dam_generator.gd` | Builds a dam from a seed |
-| `logic/dam_model.gd` | Which piece is free, heavy, jammed or gone |
+| `logic/dam_model.gd` | Holding forces: which piece is free, heavy, wedged or gone; washing and drifting |
 | `logic/pull.gd` | Progress of one pull |
-| `logic/water_model.gd` | Water level and points |
+| `logic/water_model.gd` | The pond as a volume running over the crest; points |
 | `logic/profile.gd` | Settings on disk |
 | `logic/tuning.gd` | The list of values in `tuning.tres` |
 

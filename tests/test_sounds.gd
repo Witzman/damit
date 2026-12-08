@@ -10,7 +10,7 @@ func _main() -> Node:
 
 func _first(view: Node, state: StringName) -> int:
 	for id: int in view.nodes:
-		if view.model.state(id) == state:
+		if view.model.state(id, view.surface) == state:
 			return id
 	return -1
 
@@ -18,7 +18,7 @@ func _first(view: Node, state: StringName) -> int:
 func test_grabbing_jerking_and_pulling_out_make_noise() -> void:
 	var main := _main()
 	var view: Node = main.dam_view
-	var id := _first(view, &"loaded")
+	var id := _first(view, &"heavy")
 	view.grab(id)
 	check(main.sounds.last == "grab", "silent grab: " + main.sounds.last)
 	view.drag(600)
@@ -26,7 +26,6 @@ func test_grabbing_jerking_and_pulling_out_make_noise() -> void:
 	var kind: String = view.model.pieces[id].kind
 	view.drag(5000)
 	check(main.sounds.last == kind, "silent removal: " + main.sounds.last)
-	view.model.pieces[0].is_key = true
 	main.free()
 
 

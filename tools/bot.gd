@@ -19,6 +19,8 @@ func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(OUT)
 	main = load("res://game/main.tscn").instantiate()
 	root.add_child(main)
+	# the pond takes minutes; the bot does not have them
+	load("res://tuning.tres").time_scale = 20.0
 	await _frames(5)
 	for dam_seed: int in SEEDS:
 		main.new_round(dam_seed)
@@ -42,34 +44,40 @@ func _clear() -> bool:
 		return false
 	var view: Node = main.dam_view
 	var pictured := false
-	for pull in MAX_PULLS:
-		if view.model.breakthrough():
+	var pulls := 0
+	for turn in MAX_PULLS * 4:
+		if main.water.done():
 			break
 		var id := _next(view.model)
+		if id == -1:
+			await _frames(30)
+			continue
 		if not await _pull(view, id):
-			printerr("BOT: could not pull piece ", id, " (", view.model.state(id), ")")
-			return false
-		if not pictured and pull == 2:
-			pictured = true
+			# something nearer is in the way of the crosshair: take that instead
+			id = view.aimed
+			if not (view.nodes.has(id) and view.model.state(id, main.water.surface) in [&"free", &"heavy"]) \
+					or not await _pull(view, id):
+				await _frames(30)
+				continue
+		pulls += 1
+		if pulls == 8:
 			await _picture("bot-working")
-	# the water has to run off
 	for second in 60:
 		if main.hud.finished.visible:
 			return true
 		await _frames(30)
-	printerr("BOT: water level stuck at ", main.water.level)
+	printerr("BOT: water level stuck at ", main.water.surface, " after ", pulls, " pulls")
 	return false
 
 
-## A key piece, or whatever jams it.
+## The highest piece that gives way.
 func _next(model: RefCounted) -> int:
+	var best := -1
 	for id: int in model.pieces:
-		if model.pieces[id].is_key and model.state(id) != &"gone":
-			var target := id
-			while model.blocker(target) != -1:
-				target = model.blocker(target)
-			return target
-	return -1
+		if model.state(id, main.water.surface) in [&"free", &"heavy"] \
+				and (best == -1 or model.pieces[id].layer > model.pieces[best].layer):
+			best = id
+	return best
 
 
 ## A few steps left and right, with the keys. Each key is judged on its own step,
@@ -90,6 +98,8 @@ func _walk() -> bool:
 func _pull(view: Node, id: int) -> bool:
 	# sliding pieces are still moving: look again until the crosshair has it
 	for attempt in 8:
+		if not view.nodes.has(id):
+			return true
 		await _look_at(view.nodes[id].global_position)
 		if view.aimed == id:
 			break
@@ -98,13 +108,13 @@ func _pull(view: Node, id: int) -> bool:
 		return false
 	await _click(true)
 	for step in 100:
-		if view.model.state(id) == &"gone":
+		if view.model.state(id, main.water.surface) == &"gone":
 			break
 		_move(Vector2(0, 60))
 		await _frames(1)
 	await _click(false)
 	await _frames(10)
-	return view.model.state(id) == &"gone"
+	return view.model.state(id, main.water.surface) == &"gone"
 
 
 ## Turns the view with mouse movements, the way the player does.
