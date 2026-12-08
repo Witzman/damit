@@ -118,3 +118,19 @@ func test_loose_leaves_drift_only_in_strong_flow() -> void:
 
 func test_same_seed_same_dam() -> void:
 	check(Generator.generate(42).pieces == Generator.generate(42).pieces, "differs")
+
+
+func test_bare_branches_on_top_come_out_lightly() -> void:
+	var light := 0
+	var heavy := 0
+	for dam_seed in 100:
+		var dam := Generator.generate(dam_seed)
+		for id: int in _ids(dam, func(p: Dictionary) -> bool: return p.layer == 6):
+			var piece: Dictionary = dam.pieces[id]
+			if piece.kind == &"mud":
+				check(dam.state(id, FULL) == &"heavy", "seed %d: mud comes out lightly" % dam_seed)
+				heavy += 1
+			else:
+				check(dam.state(id, FULL) == &"free", "seed %d: %s on top is heavy" % [dam_seed, piece.kind])
+				light += 1
+	check(light > heavy and heavy > 0, "%d light, %d heavy" % [light, heavy])

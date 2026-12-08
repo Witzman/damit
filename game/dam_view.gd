@@ -86,6 +86,9 @@ func grab(id: int) -> bool:
 func drag(pixels_toward_player: float) -> void:
 	if held == -1:
 		return
+	if not model.state(held, surface) in [&"free", &"heavy"]:
+		cancel_pull()
+		return
 	var pull: Pull = _pulls[held]
 	var shown := pull.shown_progress()
 	pull.drag(pixels_toward_player)

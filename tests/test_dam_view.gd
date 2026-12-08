@@ -125,3 +125,15 @@ func test_half_pulled_piece_stays_out_when_it_slides() -> void:
 	check(pulled_out > 0.1 and view.nodes[upper].position.is_equal_approx(expected),
 		"snapped to %s, expected %s" % [view.nodes[upper].position, expected])
 	_free(view)
+
+
+func test_piece_that_wedges_while_held_is_let_go() -> void:
+	var view := _view()
+	var id := _first(view, &"free")
+	view.grab(id)
+	view.model.pieces[id].kind = &"log"
+	view.drag(5000)
+	check(view.held == -1 and view.nodes.has(id) and view.model.state(id, view.surface) == &"wedged",
+		"the piece lost its node")
+	check(not view.player.look_locked, "camera locked")
+	_free(view)

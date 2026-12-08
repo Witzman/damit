@@ -117,5 +117,5 @@ func _parts(id: int, surface: float) -> Dictionary:
 		"Wedged under the pile": 0.35 * direct.size() + 0.1 * seen.size(),
 		"Tangled with another branch": 0.25 if hooked else 0.0,
 		"Pressed in by the water": 0.3 * maxf(0.0, surface - height(piece.layer)),
-		"Stuck in the mud": 0.4 * (1.0 - piece.wash),
+		"Stuck in the mud": 0.25 * (1.0 - piece.wash),
 	}
