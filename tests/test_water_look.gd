@@ -87,3 +87,27 @@ func test_bubbles_stop_at_the_surface() -> void:
 	var rise := bubbles.initial_velocity_max * bubbles.lifetime + 0.5 * bubbles.gravity.y * bubbles.lifetime ** 2
 	check(rise <= 1.4 - 0.3 + 0.05 and rise > 0.3, "rises %f" % rise)
 	main.free()
+
+
+func test_bubbles_go_up() -> void:
+	var main := _main()
+	for burst: Node in main.effects.bursts:
+		check(burst.bubbles.direction.is_equal_approx(Vector3.UP), "bubbles go %s" % burst.bubbles.direction)
+	main.free()
+
+
+func test_a_dry_piece_stirs_no_mud_or_bubbles_in_the_air() -> void:
+	var main := _main()
+	main.effects.stir(Vector3(0, 1.2, 2.5), 0.4, 1.0)
+	var burst: Node = main.effects.bursts[0]
+	check(not burst.mud.emitting and not burst.bubbles.emitting, "cloud in the air")
+	check(burst.bits.emitting, "nothing falls off")
+	main.free()
+
+
+func test_restart_leaves_no_ring() -> void:
+	var main := _main()
+	main.water_view.ripple(Vector3(0, 1, 2.5))
+	main.new_round(6)
+	check(main.water_view.ripple_age() > 10.0, "ring from the old round")
+	main.free()

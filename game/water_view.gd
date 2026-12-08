@@ -60,6 +60,11 @@ func show_water(water: WaterModel) -> void:
 	_surface_material.set_shader_parameter("suction", strength if flow.visible else 0.0)
 
 
+func calm() -> void:
+	_ripple_age = 100.0
+	_surface_material.set_shader_parameter("ripple_age", _ripple_age)
+
+
 ## Rings spreading from where something was moved.
 func ripple(at: Vector3) -> void:
 	_ripple_age = 0.0

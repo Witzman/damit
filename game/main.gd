@@ -100,6 +100,7 @@ func new_round(dam_seed: int) -> void:
 	dam_view.build(Generator.generate(dam_seed))
 	dam_view.stirred.connect(_on_stirred)
 	effects.clear()
+	water_view.calm()
 	dam_view.piece_removed.connect(_on_piece_removed)
 	dam_view.piece_grabbed.connect(func(_id: int) -> void: sounds.play("grab"))
 	dam_view.piece_jerked.connect(func(_id: int) -> void: sounds.play("jerk"))

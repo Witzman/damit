@@ -11,7 +11,7 @@ class Burst extends Node3D:
 	var bits: CPUParticles3D
 
 	func emitting() -> bool:
-		return mud.emitting
+		return mud.emitting or bits.emitting
 
 	func start(surface: float, strength: float) -> void:
 		# fast enough to reach the surface, never through it
@@ -22,10 +22,13 @@ class Burst extends Node3D:
 			particles.scale_amount_max = 0.5 + strength * 0.5
 			particles.scale_amount_min = particles.scale_amount_max * 0.5
 			particles.restart()
-			particles.emitting = true
+			# above the water there is no mud to cloud and no bubble to rise
+			particles.emitting = particles == bits or position.y < surface
 
+	## Gone at once, including what is already flying.
 	func stop() -> void:
 		for particles: CPUParticles3D in [mud, bubbles, bits]:
+			particles.restart()
 			particles.emitting = false
 
 
@@ -43,6 +46,7 @@ func _init() -> void:
 		burst.mud.initial_velocity_max = 0.25
 		burst.mud.gravity = Vector3(0, -0.03, -0.12)
 		burst.bubbles = _particles(burst, 20, 1.6, 0.045, Color(0.9, 0.95, 0.9, 0.8))
+		burst.bubbles.direction = Vector3.UP
 		burst.bubbles.spread = 12.0
 		burst.bubbles.gravity = Vector3.ZERO
 		burst.bits = _particles(burst, 14, 2.5, 0.05, Color(0.45, 0.34, 0.16, 0.95))
@@ -72,10 +76,10 @@ func stir(at: Vector3, surface: float, strength: float) -> void:
 
 ## notch: where the water runs over. strength: 0 still, 1 with everything open.
 func current(notch: Vector3, strength: float) -> void:
-	drifting.position = notch + Vector3(0, 0.02, 1.0)
+	drifting.position = notch + Vector3(0, 0.02, 0.9)
 	drifting.emitting = strength > 0.0
-	# the box reaches 1.5 m before the notch: slow bits die before they get there
-	drifting.initial_velocity_min = 0.15 + strength * 0.5
+	# slow enough that they end about where the water goes into the pipe
+	drifting.initial_velocity_min = 0.12 + strength * 0.18
 	drifting.initial_velocity_max = drifting.initial_velocity_min * 1.4
 
 

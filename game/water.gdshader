@@ -29,11 +29,18 @@ void fragment() {
 	// lines running into the notch, and rings where something was moved
 	vec2 to_notch = world.xz - notch;
 	float far = length(to_notch);
-	float drawn = sin(far * 16.0 + TIME * 7.0) * exp(-far * 1.1) * suction;
+	// both only cost something while there is something to show
+	float drawn = 0.0;
+	if (suction > 0.0) {
+		drawn = sin(far * 16.0 + TIME * 7.0) * exp(-far * 1.1) * suction;
+	}
 	vec2 from_pull = world.xz - ripple_at;
 	float away = length(from_pull);
-	float ring = sin((away - ripple_age * 0.9) * 22.0) * exp(-ripple_age * 1.4)
-		* (1.0 - smoothstep(0.0, 0.35, abs(away - ripple_age * 0.9)));
+	float ring = 0.0;
+	if (ripple_age < 3.0) {
+		ring = sin((away - ripple_age * 0.9) * 22.0) * exp(-ripple_age * 1.4)
+			* (1.0 - smoothstep(0.0, 0.35, abs(away - ripple_age * 0.9)));
+	}
 	vec2 tilt = to_notch / max(far, 0.05) * drawn + from_pull / max(away, 0.05) * ring;
 	ripple.xz += tilt * 0.35;
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(ripple + vec3(0.0, 1.0, 0.0)), 0.0)).xyz);
