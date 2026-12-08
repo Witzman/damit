@@ -39,5 +39,10 @@ void fragment() {
 	float fresh = was_wet * (1.0 - smoothstep(level + 0.02, level + 0.3, world.y));
 	ALBEDO = color * mix(1.0, 0.7, fresh);
 	ROUGHNESS = mix(1.0, 0.75, fresh);
+	// a pale line where the water touches land, lapping a little
+	float lap = water_level + ragged * 0.3 + sin(TIME * 1.6 + world.x * 4.0) * 0.006;
+	float line = upstream * (1.0 - smoothstep(0.008, 0.03, abs(world.y - lap)));
+	ALBEDO = mix(ALBEDO, vec3(0.8, 0.72, 0.6), line * 0.8);
+	EMISSION = vec3(0.25, 0.2, 0.16) * line;
 	SPECULAR = 0.2;
 }

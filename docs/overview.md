@@ -31,6 +31,7 @@ Not in there yet, so change them in the code:
 | `game/dam_view.gd` | Draws the dam, aiming, pulling, hints |
 | `game/water_view.gd` | Water surfaces and flow |
 | `game/water.gdshader` | How the water looks |
+| `game/effects.gd` | Mud, bubbles and drifting bits; a fixed number of particles |
 | `game/scenery.gd` | Road, culvert, banks, rocks, trees |
 | `game/terrain.gd` | Shape of the land: creek, banks, embankment, hills |
 | `game/terrain.gdshader` | Soil, gravel and grass photos on the land |

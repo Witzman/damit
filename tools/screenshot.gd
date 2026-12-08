@@ -27,6 +27,18 @@ func _run() -> void:
 	main.player.camera.rotation.x = deg_to_rad(-32)
 	await _shot("4-half-open")
 
+	# right after a pull: mud, bubbles, ripples
+	_aim(main, &"free")
+	var view: Node = main.dam_view
+	for i in 3:
+		await process_frame
+	view.grab(view.aimed)
+	view.drag(5000)
+	for i in 4:
+		await _shot("4-stirred-%d" % i)
+	main.player.rotation = Vector3.ZERO
+	main.player.camera.rotation.x = deg_to_rad(-32)
+
 	_dig(main, 0)
 	main.advance_round(30.0)
 	await _shot("5-draining")
