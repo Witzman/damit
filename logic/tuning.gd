@@ -3,11 +3,14 @@ extends Resource
 ## change them in the Inspector; hover a name there to read what it does.
 
 @export_group("Water")
-## How fast the water falls with the dam fully open but not broken (1.0 = all of it in a
-## second). A small opening drains at a fifth of this.
-@export_range(0.01, 1.0, 0.01) var drain_speed := 0.08
-## The same after the breakthrough.
-@export_range(0.01, 2.0, 0.01) var breakthrough_speed := 0.35
+## 1.0 drains a cleared dam in a few minutes; higher is faster.
+@export_range(0.1, 50.0, 0.1) var time_scale := 1.0
+## Surface of the pond in m2 when nearly empty.
+@export_range(10.0, 1000.0, 5.0) var pond_area_low := 80.0
+## How much wider it is when full.
+@export_range(0.0, 2000.0, 10.0) var pond_area_rise := 340.0
+## What seeps through an opened column on top of the overflow (m3/s per metre).
+@export_range(0.0, 0.5, 0.005) var seep := 0.02
 ## Water points for draining everything.
 @export_range(10, 100000, 10) var water_points := 1000
 

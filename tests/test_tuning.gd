@@ -7,24 +7,27 @@ const Pull := preload("res://logic/pull.gd")
 
 
 func test_tuning_values_drive_the_game() -> void:
-	var before := [Tuning.drain_speed, Tuning.water_points, Tuning.key_pieces, Tuning.pull_distance]
-	Tuning.drain_speed = 0.5
+	var before := [Tuning.time_scale, Tuning.water_points, Tuning.hook_chance, Tuning.pull_distance]
+	Tuning.time_scale = 1.0
+	var slow := WaterModel.new()
+	slow.advance(5.0, PackedFloat32Array([0.15, 0.15, 0.15, 0.15, 0.15, 0.15]))
+	Tuning.time_scale = 10.0
 	Tuning.water_points = 40
-	Tuning.key_pieces = 1
+	Tuning.hook_chance = 0.0
 	Tuning.pull_distance = 100.0
 
 	var water := WaterModel.new()
-	water.set_dam(1.0, false)
-	water.advance(0.5)
-	check(is_equal_approx(water.level, 0.75), "drain speed ignored: %s" % water.level)
-	check(water.points() == 10, "water points ignored: %d" % water.points())
-	var keys := Generator.generate(1).pieces.values().filter(func(p: Dictionary) -> bool: return p.is_key)
-	check(keys.size() == 1, "key pieces ignored: %d" % keys.size())
+	water.advance(5.0, PackedFloat32Array([0.15, 0.15, 0.15, 0.15, 0.15, 0.15]))
+	check(water.surface < slow.surface, "time scale ignored")
+	water.advance(1000.0, PackedFloat32Array([0.15, 0.15, 0.15, 0.15, 0.15, 0.15]))
+	check(water.points() == 40, "water points ignored: %d" % water.points())
+	var hooked := Generator.generate(1).pieces.values().filter(func(p: Dictionary) -> bool: return p.hooked_by != -1)
+	check(hooked.is_empty(), "hook chance ignored: %d" % hooked.size())
 	var pull := Pull.new(1.0)
 	pull.drag(100.0)
 	check(pull.done(), "pull distance ignored")
 
-	Tuning.drain_speed = before[0]
+	Tuning.time_scale = before[0]
 	Tuning.water_points = before[1]
-	Tuning.key_pieces = before[2]
+	Tuning.hook_chance = before[2]
 	Tuning.pull_distance = before[3]
