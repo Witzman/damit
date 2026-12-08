@@ -12,10 +12,12 @@ extends Resource
 @export_range(10, 100000, 10) var water_points := 1000
 
 @export_group("Dam")
-## Pieces marked as key. Removing all of them breaks the dam.
-@export_range(1, 8) var key_pieces := 3
-## Share of pieces that are stuck until another one is gone.
-@export_range(0.0, 1.0, 0.05) var jam_chance := 0.2
+## Share of pieces that are tangled with one higher up.
+@export_range(0.0, 1.0, 0.05) var hook_chance := 0.2
+## How fast running water frees a piece from its mud (per m3/s and second).
+@export_range(0.0, 0.5, 0.005) var wash_rate := 0.03
+## Flow over one column (m3/s) that carries loose leaves away.
+@export_range(0.05, 2.0, 0.05) var drift_flow := 0.35
 
 @export_group("Pulling")
 ## Mouse travel in pixels to pull out a free piece.
