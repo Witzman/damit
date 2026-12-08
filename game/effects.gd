@@ -52,7 +52,7 @@ func _init() -> void:
 		burst.bits.gravity = Vector3(0, -0.02, -0.15)
 		add_child(burst)
 		bursts.append(burst)
-	drifting = _particles(self, 40, 4.0, 0.045, Color(0.7, 0.6, 0.35, 0.9))
+	drifting = _particles(self, 40, 4.0, 0.028, Color(0.3, 0.22, 0.1, 0.9))
 	drifting.one_shot = false
 	drifting.explosiveness = 0.0
 	drifting.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
