@@ -29,6 +29,9 @@ func _run() -> void:
 
 	# right after a pull: mud, bubbles, ripples
 	_aim(main, &"free")
+	var view: Node = main.dam_view
+	for i in 3:
+		await process_frame
 	view.grab(view.aimed)
 	view.drag(5000)
 	for i in 4:
