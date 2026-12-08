@@ -6,6 +6,7 @@ const DamView := preload("res://game/dam_view.gd")
 const Generator := preload("res://logic/dam_generator.gd")
 const WaterModel := preload("res://logic/water_model.gd")
 const WaterView := preload("res://game/water_view.gd")
+const Effects := preload("res://game/effects.gd")
 const Hud := preload("res://game/hud.gd")
 const Profile := preload("res://logic/profile.gd")
 const Notes := preload("res://game/notes.gd")
@@ -15,6 +16,7 @@ var player: Player
 var dam_view: DamView
 var water: WaterModel
 var water_view: WaterView
+var effects: Effects
 var scenery: Scenery
 var hud: Hud
 var profile: Profile
@@ -60,6 +62,8 @@ func _ready() -> void:
 	add_child(player)
 	water_view = WaterView.new()
 	add_child(water_view)
+	effects = Effects.new()
+	add_child(effects)
 	sounds = Sounds.new()
 	add_child(sounds)
 	hud = Hud.new()
@@ -94,6 +98,8 @@ func new_round(dam_seed: int) -> void:
 	dam_view.pull_scale = _pull_strength
 	add_child(dam_view)
 	dam_view.build(Generator.generate(dam_seed))
+	dam_view.stirred.connect(_on_stirred)
+	effects.clear()
 	dam_view.piece_removed.connect(_on_piece_removed)
 	dam_view.piece_grabbed.connect(func(_id: int) -> void: sounds.play("grab"))
 	dam_view.piece_jerked.connect(func(_id: int) -> void: sounds.play("jerk"))
@@ -108,6 +114,7 @@ func advance_round(delta: float) -> void:
 	dam_view.drift_away(model.drift(water.flows))
 	dam_view.surface = water.surface
 	water_view.show_water(water)
+	effects.current(water_view.flow.position, water_view.strength)
 	scenery.show_water(water_view.surface_height())
 	sounds.set_flow(water_view.strength)
 	hud.points.text = "Water points: %d" % water.points()
@@ -163,6 +170,11 @@ func _set_volume(value: float) -> void:
 func _set_fullscreen(on: bool) -> void:
 	DisplayServer.window_set_mode(
 		DisplayServer.WINDOW_MODE_FULLSCREEN if on else DisplayServer.WINDOW_MODE_WINDOWED)
+
+
+func _on_stirred(at: Vector3, strength: float) -> void:
+	effects.stir(at, water.surface, strength)
+	water_view.ripple(at)
 
 
 func _on_piece_removed(id: int) -> void:

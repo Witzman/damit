@@ -5,6 +5,8 @@ signal piece_removed(id: int)
 signal piece_grabbed(id: int)
 ## A heavy piece gave way by one step.
 signal piece_jerked(id: int)
+## Something moved here. strength: 0 a touch, 1 a piece torn out.
+signal stirred(at: Vector3, strength: float)
 
 const DamModel := preload("res://logic/dam_model.gd")
 const Generator := preload("res://logic/dam_generator.gd")
@@ -80,6 +82,7 @@ func grab(id: int) -> bool:
 	held = id
 	player.look_locked = true
 	piece_grabbed.emit(id)
+	stirred.emit(nodes[id].position, 0.3)
 	return true
 
 
@@ -95,6 +98,7 @@ func drag(pixels_toward_player: float) -> void:
 	nodes[held].position = _spot(held)
 	if pull.required > 1.0 and pull.shown_progress() > shown and not pull.done():
 		piece_jerked.emit(held)
+		stirred.emit(nodes[held].position, 0.6)
 	if pull.done():
 		_remove(held)
 
@@ -120,6 +124,7 @@ func drift_away(ids: Array[int]) -> void:
 		if held == id:
 			_end_pull()
 		var node := _forget(id)
+		stirred.emit(node.position, 0.4)
 		var tween := node.create_tween()
 		tween.tween_property(node, "position", Vector3(0, 0.1, 2.0), randf_range(0.8, 1.6)).set_ease(Tween.EASE_IN)
 		tween.tween_callback(node.queue_free)
@@ -150,6 +155,7 @@ func _remove(id: int) -> void:
 	_end_pull()
 	var slid := model.remove(id, surface)
 	var node := _forget(id)
+	stirred.emit(node.position, 1.0)
 	var tween := node.create_tween()
 	tween.tween_property(node, "position", node.position + Vector3(randf_range(-1.2, 1.2), 0.7, 1.1), 0.35)
 	tween.tween_property(node, "position:y", -1.2, 0.35).set_ease(Tween.EASE_IN)
