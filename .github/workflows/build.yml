@@ -62,6 +62,14 @@ jobs:
           test -s build/shots/6-cleared.png
           test -s build/shots/notes/*/picture.png
 
+      - name: A bot plays the game
+        run: |
+          set -o pipefail
+          timeout 900 xvfb-run -a -s "-screen 0 1920x1080x24" "$GODOT" --path . \
+            --rendering-driver opengl3 --audio-driver Dummy --resolution 640x360 \
+            --fixed-fps 30 --script tools/bot.gd 2>&1 | tee bot.log
+          ! grep -E "SCRIPT ERROR" bot.log
+
       - uses: actions/upload-artifact@v7
         with:
           name: screenshots
