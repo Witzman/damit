@@ -20,8 +20,6 @@ func test_dam_pieces_use_models_and_stay_small_enough_to_tell_apart() -> void:
 		var box := node.mesh.get_aabb()
 		check(node.mesh is ArrayMesh, "still a primitive")
 		check(box.size.x <= 0.65 and box.size.y <= 0.36 and box.get_center().length() < 0.01, "bad box %s" % box)
-		if main.dam_view.model.pieces[id].is_key:
-			check(node.material_override.albedo_color == main.dam_view.KEY_COLOR, "key not marked")
 	main.free()
 
 

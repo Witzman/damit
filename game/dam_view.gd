@@ -8,6 +8,7 @@ signal piece_jerked(id: int)
 
 const DamModel := preload("res://logic/dam_model.gd")
 const Generator := preload("res://logic/dam_generator.gd")
+const WaterModel := preload("res://logic/water_model.gd")
 const Pull := preload("res://logic/pull.gd")
 const Player := preload("res://game/player.gd")
 const Materials := preload("res://game/materials.gd")
@@ -19,9 +20,8 @@ const PICK_RADIUS := 0.22
 const PULL_LENGTH := 0.45
 const PULL_LIFT := 0.05
 const SLIDE := Vector3(0, -0.09, 0.04)
-## Reddish wood marks the key pieces.
-const KEY_COLOR := Color(0.85, 0.24, 0.12)
-const COLORS := {&"branch": Color(0.5, 0.42, 0.36), &"leaves": Color(1.0, 1.0, 1.0), &"mud": Color(0.4, 0.32, 0.25)}
+const COLORS := {&"branch": Color(0.5, 0.42, 0.36), &"leaves": Color(1.0, 1.0, 1.0), &"mud": Color(0.4, 0.32, 0.25),
+	&"log": Color(0.36, 0.28, 0.22)}
 
 var player: Player
 var model: DamModel
@@ -29,6 +29,8 @@ var nodes := {}
 var aimed := -1
 var held := -1
 var pull_scale := 1.0
+## Height of the pond, which presses on the pieces.
+var surface := WaterModel.FLOOD_Y
 var _tweens := {}
 var _pulls := {}
 var _home := {}
@@ -44,7 +46,7 @@ func build(dam: DamModel) -> void:
 		var node := _make_piece(piece, dam.pieces.size() * 100 + id)
 		# higher layers sit further back, so every piece is visible from the ledge
 		node.position = Vector3(Generator.offset(piece) * SPACING,
-			-0.13 + piece.layer * 0.25, 2.85 - piece.layer * 0.18)
+			DamModel.height(piece.layer), 2.95 - piece.layer * 0.1)
 		node.rotation += Vector3(0, random.randf_range(-0.35, 0.35), random.randf_range(-0.3, 0.3))
 		add_child(node)
 		nodes[id] = node
@@ -55,21 +57,20 @@ func build(dam: DamModel) -> void:
 func hint(id: int) -> String:
 	if not model.pieces.has(id):
 		return ""
-	var key := "Key piece. " if model.pieces[id].is_key else ""
-	match model.state(id):
-		&"jammed":
-			return "Jammed: remove the highlighted piece first"
-		&"loaded":
-			return key + "Heavy: hold and keep pulling toward you"
+	match model.state(id, surface):
+		&"wedged":
+			return model.reason(id, surface)
+		&"heavy":
+			return "Heavy: hold and keep pulling toward you"
 		&"free":
-			return key + "Hold and pull toward you"
+			return "Hold and pull toward you"
 	return ""
 
 
 func grab(id: int) -> bool:
-	if not nodes.has(id) or not model.state(id) in [&"free", &"loaded"]:
+	if not nodes.has(id) or not model.state(id, surface) in [&"free", &"heavy"]:
 		return false
-	var required: float = tuning.heavy_factor if model.state(id) == &"loaded" else 1.0
+	var required: float = tuning.heavy_factor if model.state(id, surface) == &"heavy" else 1.0
 	if not _pulls.has(id):
 		_pulls[id] = Pull.new(required)
 	_pulls[id].change_required(required)
@@ -108,15 +109,30 @@ func cancel_pull() -> void:
 		player.look_locked = false
 
 
-## Washes away whatever is left after the breakthrough.
-func flush() -> void:
-	_end_pull()
-	for id: int in nodes:
-		var node: Node3D = nodes[id]
+## The current takes these pieces into the pipe.
+func drift_away(ids: Array[int]) -> void:
+	for id in ids:
+		if not nodes.has(id):
+			continue
+		if held == id:
+			_end_pull()
+		var node := _forget(id)
 		var tween := node.create_tween()
-		tween.tween_property(node, "position", Vector3(0, -0.1, 2.0), randf_range(0.4, 1.3)).set_ease(Tween.EASE_IN)
+		tween.tween_property(node, "position", Vector3(0, 0.1, 2.0), randf_range(0.8, 1.6)).set_ease(Tween.EASE_IN)
 		tween.tween_callback(node.queue_free)
-	nodes.clear()
+
+
+## Takes a piece out of the books; the node stays for its last animation.
+func _forget(id: int) -> MeshInstance3D:
+	var node: MeshInstance3D = nodes[id]
+	nodes.erase(id)
+	_pulls.erase(id)
+	_home.erase(id)
+	if _tweens.has(id):
+		_tweens[id].kill()
+		_tweens.erase(id)
+	node.material_overlay = null
+	return node
 
 
 ## A pull that ends by itself keeps the view still while the button is down,
@@ -129,15 +145,8 @@ func _end_pull() -> void:
 
 func _remove(id: int) -> void:
 	_end_pull()
-	var node: MeshInstance3D = nodes[id]
-	var slid := model.remove(id)
-	nodes.erase(id)
-	_pulls.erase(id)
-	_home.erase(id)
-	if _tweens.has(id):
-		_tweens[id].kill()
-		_tweens.erase(id)
-	node.material_overlay = null
+	var slid := model.remove(id, surface)
+	var node := _forget(id)
 	var tween := node.create_tween()
 	tween.tween_property(node, "position", node.position + Vector3(randf_range(-1.2, 1.2), 0.7, 1.1), 0.35)
 	tween.tween_property(node, "position:y", -1.2, 0.35).set_ease(Tween.EASE_IN)
@@ -173,10 +182,13 @@ func _process(_delta: float) -> void:
 	aimed = held if held != -1 else _pick(player.camera.global_position, -player.camera.global_basis.z)
 	var shown := {}
 	if nodes.has(aimed):
-		if model.state(aimed) == &"jammed":
-			shown[model.blocker(aimed)] = Color(1.0, 0.45, 0.05)
-		else:
-			shown[aimed] = Color(1.0, 0.85, 0.4) if model.state(aimed) == &"loaded" else Color.WHITE
+		match model.state(aimed, surface):
+			&"wedged":
+				shown[aimed] = Color(1.0, 0.45, 0.05)
+			&"heavy":
+				shown[aimed] = Color(1.0, 0.85, 0.4)
+			_:
+				shown[aimed] = Color.WHITE
 	for id: int in nodes:
 		nodes[id].material_overlay = _highlight(shown[id]) if shown.has(id) else null
 
@@ -226,6 +238,9 @@ func _make_piece(piece: Dictionary, look_seed: int) -> MeshInstance3D:
 				var from: Vector3 = a.lerp(b, random.randf()) + spread.call(0.02, 0.03, 0.03)
 				var way: Vector3 = spread.call(0.2, 0.14, 0.1)
 				Shapes.stick(tool, random, from, from + way, random.randf_range(0.008, 0.022))
+		&"log":
+			material = Materials.textured("bark", Color.WHITE, 3.0)
+			Shapes.stick(tool, random, Vector3(-0.27, 0, 0), Vector3(0.27, 0, 0), 0.11, Color.WHITE, 10)
 		&"leaves":
 			material = Materials.foliage().duplicate()
 			for i in 7:
@@ -248,7 +263,7 @@ func _make_piece(piece: Dictionary, look_seed: int) -> MeshInstance3D:
 		Shapes.stick(tool, random, middle - reach, middle + reach, random.randf_range(0.009, 0.019), twig)
 	var node := MeshInstance3D.new()
 	node.mesh = Shapes.finish_within(tool, Vector3(0.65, 0.34, 0.4))
-	material.albedo_color = KEY_COLOR if piece.is_key else COLORS[piece.kind]
+	material.albedo_color = COLORS[piece.kind]
 	material.roughness = 1.0
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	node.material_override = material

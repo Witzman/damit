@@ -82,6 +82,8 @@ static func finish_within(tool: SurfaceTool, limit: Vector3) -> ArrayMesh:
 	tool.generate_normals()
 	var mesh := tool.commit()
 	var box := mesh.get_aabb()
+	# a hair inside the limit: scaled floats can land just above it
+	limit *= 0.999
 	var shrink := Vector3(minf(1.0, limit.x / box.size.x), minf(1.0, limit.y / box.size.y), minf(1.0, limit.z / box.size.z))
 	var scale := Basis.from_scale(shrink)
 	var fit := SurfaceTool.new()

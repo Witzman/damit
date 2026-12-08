@@ -102,12 +102,18 @@ func new_round(dam_seed: int) -> void:
 
 
 func advance_round(delta: float) -> void:
-	water.advance(delta)
-	water_view.show_water(water, dam_view.model.opening())
+	var model := dam_view.model
+	water.advance(delta, model.crests())
+	model.wash(water.flows, delta * water.tuning.time_scale)
+	dam_view.drift_away(model.drift(water.flows))
+	dam_view.surface = water.surface
+	water_view.show_water(water)
 	scenery.show_water(water_view.surface_height())
 	sounds.set_flow(water_view.strength)
 	hud.points.text = "Water points: %d" % water.points()
-	hud.finished.visible = water.level <= 0.0
+	if water.done() and not hud.finished.visible:
+		sounds.play("breakthrough")
+	hud.finished.visible = water.done()
 
 
 func _note_state() -> Dictionary:
@@ -116,7 +122,7 @@ func _note_state() -> Dictionary:
 	return {
 		"seed": _seed,
 		"removed": dam_view.model.pieces.keys().filter(
-			func(id: int) -> bool: return dam_view.model.state(id) == &"gone"),
+			func(id: int) -> bool: return dam_view.model.state(id, water.surface) == &"gone"),
 		"water_level": water.level,
 		"position": [p.x, p.y, p.z],
 		"look": [player.rotation.y, player.camera.rotation.x],
@@ -160,12 +166,7 @@ func _set_fullscreen(on: bool) -> void:
 
 
 func _on_piece_removed(id: int) -> void:
-	var model := dam_view.model
-	sounds.play(model.pieces[id].kind)
-	water.set_dam(model.opening(), model.breakthrough())
-	if model.breakthrough():
-		dam_view.flush()
-		sounds.play("breakthrough")
+	sounds.play(dam_view.model.pieces[id].kind)
 
 
 func _process(delta: float) -> void:

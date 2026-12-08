@@ -3,43 +3,96 @@ extends "res://tests/case.gd"
 const Main := preload("res://game/main.tscn")
 
 
-func _clear_keys(main: Node) -> void:
+const Generator := preload("res://logic/dam_generator.gd")
+const DamModel := preload("res://logic/dam_model.gd")
+const WaterModel := preload("res://logic/water_model.gd")
+
+
+## The highest piece that gives way, or -1.
+func _highest(model: DamModel, surface: float) -> int:
+	var best := -1
+	for id: int in model.pieces:
+		if model.state(id, surface) in [&"free", &"heavy"] \
+				and (best == -1 or model.pieces[id].layer > model.pieces[best].layer):
+			best = id
+	return best
+
+
+## Pulls from the top, waiting when nothing gives way, until the pond is empty
+## or the given number of pieces is out.
+func _dig(main: Node, pieces := 100) -> void:
 	var view: Node = main.dam_view
-	while not view.model.breakthrough():
-		for id: int in view.nodes.keys():
-			var piece: Dictionary = view.model.pieces[id]
-			var wanted: bool = piece.is_key or view.model.pieces.values().any(
-				func(p: Dictionary) -> bool: return p.is_key and p.jammed_by == id)
-			if wanted and view.grab(id):
-				view.drag(5000)
-				break
-		# a blocker of a blocker
-		for id: int in view.nodes.keys():
-			if view.model.state(id) == &"free" and view.model.pieces[id].layer > 1 and view.grab(id):
-				view.drag(5000)
-				break
+	var pulled := 0
+	for i in 400:
+		if main.water.done() or pulled >= pieces:
+			return
+		var id := _highest(view.model, main.water.surface)
+		if id != -1 and view.grab(id):
+			view.drag(5000)
+			pulled += 1
+		main.advance_round(5.0)
 
 
-func test_removing_the_keys_wins_the_round() -> void:
+func test_digging_down_empties_the_pond() -> void:
 	var main := Main.instantiate()
 	tree.root.add_child(main)
 	main.new_round(5)
 	check(not main.hud.finished.visible and main.water.points() == 0, "not fresh")
-	_clear_keys(main)
-	check(main.dam_view.nodes.is_empty(), "rest of the dam not washed away")
-	for i in 100:
-		main.advance_round(0.1)
+	_dig(main)
 	check(main.water.points() == 1000 and main.hud.finished.visible, "points %d" % main.water.points())
 	check("1000" in main.hud.points.text, "HUD text %s" % main.hud.points.text)
+	check(main.sounds.last == "breakthrough", "silent end: " + main.sounds.last)
 	main.free()
+
+
+func test_water_sinks_while_digging() -> void:
+	var main := Main.instantiate()
+	tree.root.add_child(main)
+	main.new_round(5)
+	_dig(main, 12)
+	check(main.water.points() > 0 and main.water.points() < 1000, "points %d" % main.water.points())
+	check(main.water_view.surface_height() < 1.39, "surface did not move")
+	main.free()
+
+
+func test_there_is_always_a_move() -> void:
+	for dam_seed in 100:
+		for way in 3:
+			var dam := Generator.generate(dam_seed)
+			var water := WaterModel.new()
+			var random := RandomNumberGenerator.new()
+			random.seed = dam_seed
+			var stuck := 0
+			while not water.done() and stuck <= 600:
+				var open: Array = dam.pieces.keys().filter(
+					func(id: int) -> bool: return dam.state(id, water.surface) in [&"free", &"heavy"])
+				var id := -1
+				if not open.is_empty():
+					if way == 0:
+						id = _highest(dam, water.surface)
+					elif way == 1:
+						open.sort_custom(func(a: int, b: int) -> bool: return dam.pieces[a].column < dam.pieces[b].column)
+						id = open[0]
+					else:
+						id = open[random.randi_range(0, open.size() - 1)]
+				if id == -1:
+					stuck += 10
+				else:
+					stuck = 0
+					dam.remove(id, water.surface)
+				water.advance(10.0, dam.crests())
+				dam.wash(water.flows, 10.0)
+				dam.drift(water.flows)
+				if id == -1 and open.is_empty() and water.done():
+					break
+			check(water.done(), "seed %d way %d: stuck at %f" % [dam_seed, way, water.surface])
 
 
 func test_restart_during_animations_is_clean() -> void:
 	var main := Main.instantiate()
 	tree.root.add_child(main)
 	main.new_round(5)
-	_clear_keys(main)
-	main.advance_round(1.0)
+	_dig(main, 8)
 	await tree.process_frame
 	main.new_round(6)
 	await tree.process_frame
@@ -49,23 +102,6 @@ func test_restart_during_animations_is_clean() -> void:
 	check(main.find_children("*", "Node3D", true, false).filter(
 		func(n: Node) -> bool: return n.get_script() == main.dam_view.get_script()).size() <= 1, "two dams")
 	check(not main.player.look_locked, "camera locked")
-	main.free()
-
-
-func test_road_stays_flooded_until_the_breakthrough() -> void:
-	var main := Main.instantiate()
-	tree.root.add_child(main)
-	var road: float = preload("res://game/scenery.gd").ROAD_TOP
-	main.water.set_dam(1.0, false)
-	for i in 200:
-		main.advance_round(0.1)
-	var surface: float = main.water_view.surface_height()
-	check(surface > road + 0.03, "road dry before the breakthrough: %f" % surface)
-	check(surface < main.water_view.FLOOD_Y - 0.15, "level barely drops: %f" % surface)
-	main.water.set_dam(1.0, true)
-	for i in 200:
-		main.advance_round(0.1)
-	check(main.water_view.surface_height() < road, "road still flooded")
 	main.free()
 
 

@@ -18,27 +18,19 @@ func _run() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	_aim(main, &"free")
 	await _shot("2-aim-free")
-	_aim(main, &"jammed")
-	await _shot("3-aim-jammed")
+	_aim(main, &"wedged")
+	await _shot("3-aim-wedged")
 
-	var view: Node = main.dam_view
-	for id: int in view.model.pieces:
-		if view.model.pieces[id].layer >= 2:
-			view.model.remove(id)
-			if view.nodes.has(id) and view.model.state(id) == &"gone":
-				view.nodes[id].queue_free()
-				view.nodes.erase(id)
-	main.water.set_dam(view.model.opening(), false)
+	_dig(main, 3)
 	main.advance_round(60.0)
 	main.player.rotation = Vector3.ZERO
 	main.player.camera.rotation.x = deg_to_rad(-32)
 	await _shot("4-half-open")
 
-	view.flush()
-	main.water.set_dam(1.0, true)
-	main.advance_round(1.5)
-	await _shot("5-breakthrough")
-	main.advance_round(60.0)
+	_dig(main, 0)
+	main.advance_round(30.0)
+	await _shot("5-draining")
+	main.advance_round(1200.0)
 	await create_timer(1.5).timeout
 	await _shot("6-cleared")
 
@@ -50,10 +42,21 @@ func _run() -> void:
 	quit()
 
 
+## Takes off everything above a layer.
+func _dig(main: Node, layer: int) -> void:
+	var view: Node = main.dam_view
+	var gone: Array[int] = []
+	for id: int in view.nodes:
+		if view.model.pieces[id].layer > layer:
+			view.model._gone[id] = true
+			gone.append(id)
+	view.drift_away(gone)
+
+
 func _aim(main: Node, state: StringName) -> void:
 	var view: Node = main.dam_view
 	for id: int in view.nodes:
-		if view.model.state(id) == state:
+		if view.model.state(id, main.water.surface) == state:
 			main.player.rotation = Vector3.ZERO
 			main.player.camera.look_at(view.nodes[id].global_position)
 			return
