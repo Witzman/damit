@@ -90,8 +90,12 @@ func _dig_spot(spot: Vector2) -> bool:
 		if grid.ground[i] <= DamGrid.FLOOR + 0.1:
 			break
 		await _frames(1)
+	var pressed := Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
 	_button(MOUSE_BUTTON_LEFT, false, at)
 	await _frames(2)
+	if grid.ground[i] > DamGrid.FLOOR + 0.1:
+		printerr("BOT: ground %f at %s (was %f), button held: %s, aimed %s" % [
+			grid.ground[i], spot, height, pressed, main.aimed()])
 	return grid.ground[i] <= DamGrid.FLOOR + 0.1
 
 
