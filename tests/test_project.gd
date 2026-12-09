@@ -7,7 +7,7 @@ func test_renderer() -> void:
 
 
 func test_input_actions() -> void:
-	for action in ["move_forward", "move_back", "move_left", "move_right", "grab", "restart", "note"]:
+	for action in ["restart", "note"]:
 		check(InputMap.has_action(action) and not InputMap.action_get_events(action).is_empty(),
 			"missing input action " + action)
 

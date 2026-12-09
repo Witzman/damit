@@ -7,18 +7,18 @@ only starts `game/main.gd`.
 ## Changing numbers
 
 Open the project in the Godot editor, click `tuning.tres` in the FileSystem dock
-and edit the values in the Inspector (water, dam, pulling, walking). Save with
+and edit the values in the Inspector (water, dam, digging). Save with
 Ctrl+S, run with F5. A value you changed has an arrow to reset it.
 
 Not in there yet, so change them in the code:
 
 | What | Where |
 |---|---|
-| Piece shapes and colours, highlight, pull and slide animation | top of `game/dam_view.gd` |
+| Colours of mud and water, how often they are redrawn | `game/grid_view.gd` and `game/stream.gdshader` |
 | Landscape colours, number of trees and rocks | `game/scenery.gd` |
 | Model colours | `game/models.gd` |
-| Water heights and colour | `game/water_view.gd` |
-| Sky, fog, sun | `game/main.gd` |
+| Pond and whirl look | `game/water.gdshader`, `game/whirl.gdshader` |
+| Sky, fog, sun, camera limits | `game/main.gd` |
 | UI colours and text sizes | `game/ui_theme.gd` |
 | Texts on screen | `game/hud.gd` |
 
@@ -26,12 +26,11 @@ Not in there yet, so change them in the code:
 
 | File | What it does |
 |---|---|
-| `game/main.gd` | Puts the scene together, runs a round, connects settings to the profile |
-| `game/player.gd` | First-person camera, walking, mouse look |
-| `game/dam_view.gd` | Draws the dam, aiming, pulling, hints |
-| `game/water_view.gd` | Water surfaces and flow |
-| `game/water.gdshader` | How the water looks |
-| `game/effects.gd` | Mud, bubbles and drifting bits; a fixed number of particles |
+| `game/main.gd` | Puts the scene together, runs a round, shovel, camera, connects settings to the profile |
+| `game/grid_view.gd` | Draws the dam grid and the water over it; finds the cell under the mouse |
+| `game/stream.gdshader` | Water running over the dam: foam where it is fast |
+| `game/whirl.gdshader` | The pool before the pipe, with a whirl that grows with the flow |
+| `game/water.gdshader` | How the pond looks |
 | `game/scenery.gd` | Road, culvert, banks, rocks, trees |
 | `game/terrain.gd` | Shape of the land: creek, banks, embankment, hills |
 | `game/terrain.gdshader` | Soil, gravel and grass photos on the land |
@@ -42,10 +41,7 @@ Not in there yet, so change them in the code:
 | `game/ui_theme.gd` | Colours, text sizes and boxes of all UI |
 | `game/sounds.gd` | Which sound plays when, and how loud (files in `assets/sounds/`) |
 | `game/notes.gd` | F8 playtest notes |
-| `logic/dam_generator.gd` | Builds a dam from a seed |
-| `logic/dam_model.gd` | Holding forces: which piece is free, heavy, wedged or gone; washing and drifting |
-| `logic/pull.gd` | Progress of one pull |
-| `logic/water_model.gd` | The pond as a volume running over the crest; points |
+| `logic/dam_grid.gd` | The dam as a height grid; water flows over it, wears it away, breaks through; points |
 | `logic/profile.gd` | Settings on disk |
 | `logic/tuning.gd` | The list of values in `tuning.tres` |
 
@@ -54,5 +50,5 @@ data folder: `%APPDATA%\Stick by Stick` on Windows, `~/.local/share/Stick by Sti
 on Linux.
 
 `tests/` runs with `godot --headless --path . --script tests/run.gd`,
-`tools/screenshot.gd` renders pictures, `tools/bot.gd` plays two rounds with input events, `.github/workflows/build.yml` tests and
+`tools/screenshot.gd` renders pictures, `tools/bot.gd` plays two rounds with mouse events, `.github/workflows/build.yml` tests and
 builds both platforms.

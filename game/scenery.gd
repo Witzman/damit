@@ -7,7 +7,7 @@ const Models := preload("res://game/models.gd")
 const Materials := preload("res://game/materials.gd")
 const Shapes := preload("res://game/shapes.gd")
 const Terrain := preload("res://game/terrain.gd")
-const WaterView := preload("res://game/water_view.gd")
+const DamGrid := preload("res://logic/dam_grid.gd")
 const ROAD_TOP := 1.0
 ## x and z of the depth stake.
 const STAKE := Vector2(1.55, 2.55)
@@ -30,8 +30,8 @@ func _ready() -> void:
 	land.set_shader_parameter("gravel", preload("res://assets/ambientcg/gravel_color.jpg"))
 	land.set_shader_parameter("grass", preload("res://assets/ambientcg/grass_color.jpg"))
 	land.set_shader_parameter("mud", preload("res://assets/ambientcg/mud_color.jpg"))
-	land.set_shader_parameter("old_shore", WaterView.FLOOD_Y)
-	show_water(WaterView.FLOOD_Y)
+	land.set_shader_parameter("old_shore", DamGrid.FULL)
+	show_water(DamGrid.FULL)
 	_mesh(Terrain.mesh(), Vector3.ZERO, land)
 	# road embankment and surface
 	# earth and stone bank around the pipe; the land covers the rest of the embankment
@@ -134,7 +134,7 @@ func show_water(level: float) -> void:
 
 ## Upstream of the road, below where the water stood: bare mud.
 func _was_pond(y: float, z: float) -> bool:
-	return z > 0.0 and y < WaterView.FLOOD_Y
+	return z > 0.0 and y < DamGrid.FULL
 
 
 func _batch(model: String, places: Array) -> MultiMeshInstance3D:

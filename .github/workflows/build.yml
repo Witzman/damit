@@ -59,7 +59,7 @@ jobs:
             --rendering-driver opengl3 --audio-driver Dummy --resolution 1280x720 \
             --script tools/screenshot.gd 2>&1 | tee shots.log
           ! grep -E "SCRIPT ERROR" shots.log
-          test -s build/shots/6-cleared.png
+          test -s build/shots/5-cleared.png
           test -s build/shots/notes/*/picture.png
 
       - name: A bot plays the game
