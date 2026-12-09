@@ -77,10 +77,10 @@ func _dig_spot(spot: Vector2) -> bool:
 	var i := int(spot.y) * DamGrid.NX + int(spot.x)
 	var height: float = grid.ground[i]
 	var point: Vector2 = main.camera.unproject_position(main.grid_view.world(spot, height))
-	# events sent with parse_input_event are already in stretched canvas coordinates
+	# a real pointer move, so the window sees it like the player's mouse
 	var at := point
-	_motion(Vector2.ZERO, 0, at)
-	await _frames(2)
+	main.get_viewport().warp_mouse(at)
+	await _frames(3)
 	var aimed: Vector2 = main.aimed()
 	if aimed.distance_to(spot) > 3.0:
 		printerr("BOT: aimed at ", aimed, " instead of ", spot)
