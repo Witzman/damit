@@ -72,15 +72,12 @@ func _view() -> bool:
 
 
 ## Holds the left button over a cell until the ground there is down to the creek bed.
+## As the ground sinks the pointer follows it, as a player's hand would.
 func _dig_spot(spot: Vector2) -> bool:
 	var grid: DamGrid = main.grid
 	var i := int(spot.y) * DamGrid.NX + int(spot.x)
 	var height: float = grid.ground[i]
-	var point: Vector2 = main.camera.unproject_position(main.grid_view.world(spot, height))
-	# a real pointer move, so the window sees it like the player's mouse
-	var at := point
-	main.get_viewport().warp_mouse(at)
-	await _frames(3)
+	var at := await _aim(spot)
 	var aimed: Vector2 = main.aimed()
 	if aimed.distance_to(spot) > 3.0:
 		printerr("BOT: aimed at ", aimed, " instead of ", spot)
@@ -89,14 +86,26 @@ func _dig_spot(spot: Vector2) -> bool:
 	for frame in MAX_FRAMES_PER_SPOT:
 		if grid.ground[i] <= DamGrid.FLOOR + 0.1:
 			break
-		await _frames(1)
-	var pressed := Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+		if frame % 4 == 3:
+			at = await _aim(spot)
+		else:
+			await _frames(1)
 	_button(MOUSE_BUTTON_LEFT, false, at)
 	await _frames(2)
 	if grid.ground[i] > DamGrid.FLOOR + 0.1:
-		printerr("BOT: ground %f at %s (was %f), button held: %s, aimed %s" % [
-			grid.ground[i], spot, height, pressed, main.aimed()])
+		printerr("BOT: ground %f at %s (was %f), aimed %s" % [grid.ground[i], spot, height, main.aimed()])
 	return grid.ground[i] <= DamGrid.FLOOR + 0.1
+
+
+## Moves the pointer to a cell, a real pointer move so the window sees it like the
+## player's mouse. Returns the screen point.
+func _aim(spot: Vector2) -> Vector2:
+	var grid: DamGrid = main.grid
+	var height: float = grid.ground[int(spot.y) * DamGrid.NX + int(spot.x)]
+	var point: Vector2 = main.camera.unproject_position(main.grid_view.world(spot, height))
+	main.get_viewport().warp_mouse(point)
+	await _frames(3)
+	return point
 
 
 func _motion(by: Vector2, mask: int, at := Vector2(-1, -1)) -> void:
