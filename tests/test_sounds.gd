@@ -8,24 +8,14 @@ func _main() -> Node:
 	return main
 
 
-func _first(view: Node, state: StringName) -> int:
-	for id: int in view.nodes:
-		if view.model.state(id, view.surface) == state:
-			return id
-	return -1
-
-
-func test_grabbing_jerking_and_pulling_out_make_noise() -> void:
+func test_a_warning_and_a_breakthrough_make_noise() -> void:
 	var main := _main()
-	var view: Node = main.dam_view
-	var id := _first(view, &"heavy")
-	view.grab(id)
-	check(main.sounds.last == "grab", "silent grab: " + main.sounds.last)
-	view.drag(600)
-	check(main.sounds.last == "jerk", "silent jerk: " + main.sounds.last)
-	var kind: String = view.model.pieces[id].kind
-	view.drag(5000)
-	check(main.sounds.last == kind, "silent removal: " + main.sounds.last)
+	main.grid.cracking = 7
+	main.advance_round(0.0)
+	check(main.sounds.last == "jerk", "silent warning: " + main.sounds.last)
+	main.grid.cracking = -1
+	main.advance_round(0.0)
+	check(main.sounds.last == "breakthrough", "silent breakthrough: " + main.sounds.last)
 	main.free()
 
 

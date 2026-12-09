@@ -40,8 +40,8 @@ func test_note_keeps_text_and_state_and_pauses_the_game() -> void:
 	check(notes.size() == 1, "notes: %d" % notes.size())
 	var note: Dictionary = notes[0]
 	check(note.text == "The log is stuck", "text")
-	check(note.seed == 5 and note.removed == [] and note.water_level == 1.0, "dam state: %s" % note)
-	check(note.position.size() == 3 and note.has("fps") and note.has("look"), "player state: %s" % note)
+	check(note.seed == 5 and note.breaches == 0 and note.water_level == 1.0, "dam state: %s" % note)
+	check(note.view.size() == 3 and note.has("fps") and note.has("outflow"), "view state: %s" % note)
 	main.free()
 	_clean()
 

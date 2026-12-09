@@ -18,22 +18,6 @@ window/stretch/mode="canvas_items"
 
 [input]
 
-move_forward={
-"deadzone": 0.5,
-"events": [Object(InputEventKey,"physical_keycode":87)]
-}
-move_back={
-"deadzone": 0.5,
-"events": [Object(InputEventKey,"physical_keycode":83)]
-}
-move_left={
-"deadzone": 0.5,
-"events": [Object(InputEventKey,"physical_keycode":65)]
-}
-move_right={
-"deadzone": 0.5,
-"events": [Object(InputEventKey,"physical_keycode":68)]
-}
 restart={
 "deadzone": 0.5,
 "events": [Object(InputEventKey,"physical_keycode":82)]
@@ -41,10 +25,6 @@ restart={
 note={
 "deadzone": 0.5,
 "events": [Object(InputEventKey,"physical_keycode":4194339)]
-}
-grab={
-"deadzone": 0.5,
-"events": [Object(InputEventMouseButton,"button_index":1)]
 }
 
 [rendering]

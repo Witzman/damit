@@ -1,33 +1,49 @@
 extends "res://tests/case.gd"
 
 var Tuning: Resource = load("res://tuning.tres")
-const Generator := preload("res://logic/dam_generator.gd")
-const WaterModel := preload("res://logic/water_model.gd")
-const Pull := preload("res://logic/pull.gd")
+const DamGrid := preload("res://logic/dam_grid.gd")
+
+
+func _dug(seed: int) -> DamGrid:
+	var grid := DamGrid.new(seed)
+	for z in DamGrid.NZ:
+		grid.dig(Vector2(24, z), 3.0, 5.0)
+	return grid
 
 
 func test_tuning_values_drive_the_game() -> void:
-	var before := [Tuning.time_scale, Tuning.water_points, Tuning.hook_chance, Tuning.pull_distance]
-	Tuning.time_scale = 1.0
-	var slow := WaterModel.new()
-	slow.advance(5.0, PackedFloat32Array([0.15, 0.15, 0.15, 0.15, 0.15, 0.15]))
-	Tuning.time_scale = 10.0
-	Tuning.water_points = 40
-	Tuning.hook_chance = 0.0
-	Tuning.pull_distance = 100.0
+	var before := [Tuning.time_scale, Tuning.pond_speed, Tuning.water_points, Tuning.erosion]
+	Tuning.pond_speed = 1.0
+	var slow := _dug(5)
+	for step in 200:
+		slow.advance(DamGrid.STEP)
 
-	var water := WaterModel.new()
-	water.advance(5.0, PackedFloat32Array([0.15, 0.15, 0.15, 0.15, 0.15, 0.15]))
-	check(water.surface < slow.surface, "time scale ignored")
-	water.advance(1000.0, PackedFloat32Array([0.15, 0.15, 0.15, 0.15, 0.15, 0.15]))
-	check(water.points() == 40, "water points ignored: %d" % water.points())
-	var hooked := Generator.generate(1).pieces.values().filter(func(p: Dictionary) -> bool: return p.hooked_by != -1)
-	check(hooked.is_empty(), "hook chance ignored: %d" % hooked.size())
-	var pull := Pull.new(1.0)
-	pull.drag(100.0)
-	check(pull.done(), "pull distance ignored")
+	Tuning.pond_speed = 20.0
+	var fast := _dug(5)
+	for step in 200:
+		fast.advance(DamGrid.STEP)
+	check(fast.surface < slow.surface, "pond speed ignored: %f %f" % [fast.surface, slow.surface])
+
+	Tuning.pond_speed = 1.0
+	Tuning.time_scale = 2.0
+	var quick := _dug(5)
+	quick.advance(200 * DamGrid.STEP / 2.0)
+	check(absf(quick.surface - slow.surface) < 0.01, "time scale ignored: %f %f" % [quick.surface, slow.surface])
+
+	Tuning.time_scale = 1.0
+	Tuning.water_points = 40
+	Tuning.pond_speed = 60.0
+	var drained := _dug(5)
+	for x in range(18, 31, 3):
+		for z in DamGrid.NZ:
+			drained.dig(Vector2(x, z), 3.0, 5.0)
+	for step in 2000:
+		drained.advance(DamGrid.STEP)
+		if drained.done():
+			break
+	check(drained.points() == 40, "water points ignored: %d" % drained.points())
 
 	Tuning.time_scale = before[0]
-	Tuning.water_points = before[1]
-	Tuning.hook_chance = before[2]
-	Tuning.pull_distance = before[3]
+	Tuning.pond_speed = before[1]
+	Tuning.water_points = before[2]
+	Tuning.erosion = before[3]
