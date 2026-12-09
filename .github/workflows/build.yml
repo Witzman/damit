@@ -62,6 +62,14 @@ jobs:
           test -s build/shots/6-cleared.png
           test -s build/shots/notes/*/picture.png
 
+      - name: Screenshots of the spike
+        run: |
+          set -o pipefail
+          timeout 300 xvfb-run -a -s "-screen 0 1920x1080x24" "$GODOT" --path . \
+            --rendering-driver opengl3 --audio-driver Dummy --resolution 1280x720 \
+            --script tools/spike_shot.gd 2>&1 | tee spike.log
+          ! grep -E "SCRIPT ERROR|SHADER ERROR" spike.log
+
       - name: A bot plays the game
         run: |
           set -o pipefail
