@@ -77,8 +77,8 @@ func _dig_spot(spot: Vector2) -> bool:
 	var i := int(spot.y) * DamGrid.NX + int(spot.x)
 	var height: float = grid.ground[i]
 	var point: Vector2 = main.camera.unproject_position(main.grid_view.world(spot, height))
-	# events arrive in window pixels; the game works in stretched canvas coordinates
-	var at: Vector2 = root.get_final_transform() * point
+	# events sent with parse_input_event are already in stretched canvas coordinates
+	var at := point
 	_motion(Vector2.ZERO, 0, at)
 	await _frames(2)
 	var aimed: Vector2 = main.aimed()
